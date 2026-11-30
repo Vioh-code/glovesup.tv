@@ -41,7 +41,7 @@ All 46 screens are drawn in the wireframe package (index.html and pages/). The w
 - Confirm main blocks direct pushes (the PR page shows a rule with 0 required approvals).
 - `npm audit` shows 9 findings (4 moderate, 3 high, 2 critical) on the dev box. Review in the Dec 7 monthly update session.
 - Optional deploy.yml hardening: add `permissions: contents: read` and a test job gate. Tests run on the dev box only; the Action has no gate.
-- Worker cron: decided in the worker slice (Matt, Nov 25): cron as `glovesup`, `flock -n`, absolute paths, output appended to `/var/log/glovesup/worker.log`, logrotate daily, 14 kept. Set up on the Linode with the worker slice PR (see that section).
+- Worker cron: set up on the Linode Nov 30, 2026 (see the worker slice section): cron as `glovesup`, `flock -n`, absolute paths, output appended to `/var/log/glovesup/worker.log`, logrotate daily, 14 kept.
 - DB roles: split an owner role (runs migrations, owns tables) from a least-privilege app role (runtime queries). Today the dev box uses one role, `glovesup_dev`, for the dev and test databases.
 - Dev box has no backup of `glovesup_dev` (it was wiped by a test run on Nov 24; tests now refuse any database not ending in `_test`). Take a `pg_dump -Fc` before any destructive dev step. Dev accounts gloverb and gloverc are recreated with `~/dev-seed.js` (outside the repo).
 - Old databases `glovesup` and `gloveleague` on the dev box can be dropped when Matt says so. Do not drop before then.
@@ -63,6 +63,7 @@ All 46 screens are drawn in the wireframe package (index.html and pages/). The w
 - No password reset flow yet; production test account password was reset by hand on the Linode (Nov 24).
 - Production submit pages are untested. The Nov 25 smoke test after slice 2b passed, but glovera is the only verified production account, so no accepted battle exists to open S-B5 (Submit video) or the S-B2 Battle status card. Test them once a second verified production account exists (created and verified by hand, only when Matt says so).
 - Production has no battles yet: the slice 2b migration backfilled 0 slots, and the slice 2c-1 migration moved 0 battles to `awaiting_panel`.
+- The worker runs every minute in production since Nov 30, 2026 (16:19) and acts on real battles: call out expiry, forfeit or void at a missed due date, judge replacement, panel top-up and the daily link recheck. The forfeit and void path (S-B2 Result card) and the gravestone are untested in production.
 - No judge role is granted in production yet. The judge panel (S-B4 section, S-J1 Judging, the S-M1 judge request item, the ELO bar for judges) and the judging flow from slice 2c-2 (S-J2 pick and reason, recusal, finalize, the outcome card, the S-M1 "Judge this battle" item) are untested in production. Testing it needs a verified judge account and a second verified player account, created and verified by hand, only when Matt says so.
 - The Linode has 20 pending OS updates (3 security) and needs a reboot. Do both in the Dec 7, 2026 monthly update session.
 - The production DOB_ENC_KEY is stored in Matt's password manager. Losing it loses every stored DOB.
@@ -116,9 +117,15 @@ Built: S-J2 (pick plus a typed reason, a checked YouTube review video, or both; 
 - The S-B4 hint and the S-B3 Past tab do not show who won yet (Past shows "Finalized"). Recent results on S-M1 wait for a later slice.
 - Production: no judge role granted yet, so the judging flow is untested there (see Production). The rule stands: no ELO call outs in production until slice 2d is live.
 
-## Worker slice (timers): built Nov 25, 2026, not live
+## Worker slice (timers): done, live Nov 30, 2026 (PR #15)
+Migration `1799712000000_worker` ran on the Linode before the merge, after a backup (the 4 checks, the 4 partial indexes and the migration record checked). Set up on the Linode by hand (Matt, Nov 30):
+- `/var/log/glovesup`, owned by `glovesup`.
+- `/etc/logrotate.d/glovesup-worker`: daily, rotate 14, compress, delaycompress, missingok, notifempty, `create 0640 glovesup glovesup`, plus `su glovesup glovesup`. The `su` line was not in the plan: logrotate refuses to rotate in a folder writable by a non-root user unless it is told which user to rotate as.
+- The cron line in `glovesup`'s crontab (`sudo crontab -u glovesup -l` shows it): `* * * * * cd /home/glovesup/glovesup.tv && /usr/bin/flock -n /run/lock/glovesup-worker.lock /usr/bin/node --env-file=/home/glovesup/glovesup.tv/.env scripts/worker.js >> /var/log/glovesup/worker.log 2>&1`. Rollback: comment it out with `sudo crontab -u glovesup -e`.
+- The worker has run every minute since 16:19 UTC Nov 30; the heartbeat is in the log.
+
 Built: `scripts/worker.js` and `lib/worker.js` (the one-minute worker, sweeping the due columns; no `scheduled_jobs` table), call out expiry, forfeit or void at a missed due date (F-C1, F-C3, F-C6 part), judge replacement after 48 hours and 5 days, panel top-up, the daily oEmbed recheck (`dead_link` and back), the gravestone on S-B5, S-B2 and S-J2, the S-B2 Result card for forfeits and voids, the S-J1 "Time ran out" message, `npm run worker:dev`. Migration `1799712000000_worker` (`judge_assignments.replaced_at`, the replaced_reason, forfeit and void checks, four partial indexes). Known gaps left:
-- Linode not set up: migration, log folder, logrotate, crontab. Steps are in the PR. Until the cron runs, production has no timers (it has no battles today).
+- Production: the worker acts on real battles from now on. The judging flow and the forfeit and void path are still untested in production (see Production). No ELO call outs in production until slice 2d is live.
 - The explicit Forfeit button (F-C6, S-B6) comes in a later slice (after 2d, since it states the ELO loss).
 - Team battles: the due-date close logs an error for a team battle and leaves it (teams slice); replacement, top-up and the stuck report skip team battles.
 - No `stuck` status: stuck battles are a daily log line (12:00 UTC) until F-H6. If the 12:00 or a minute-0 run is skipped (flock), that day's report or that hour's heartbeat is missed.
@@ -126,5 +133,4 @@ Built: `scripts/worker.js` and `lib/worker.js` (the one-minute worker, sweeping 
 - Error lines in the log carry the database error message, which can include a value from the row. The log is readable by `glovesup` only (0640). The separate logging design chat may change the format.
 - The gravestone shows the saved title, not the saved thumbnail (05 marks the thumbnail †).
 - Popular vote battles with both videos in stay `awaiting_panel` until the popular vote slice; the worker leaves them alone.
-- Dev box: run `npm run migrate` before using the new code on `glovesup_dev`.
 

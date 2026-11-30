@@ -35,7 +35,7 @@ Confirmed from the Nov 13, 2026 stack report and checks on both machines. `[CONF
 - Database: Postgres. Settings: PORT, DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME. Node loads them with `--env-file` (no dotenv). Dev box: `.env.dev` (`glovesup_dev`) and `.env.test` (`glovesup_test`), both as role `glovesup_dev`. Linode: `.env`.
 - Migrations: node-pg-migrate 9 via `scripts/migrate.js` (runner API, reads DB_* from the env file). Files in `migrations/`, CommonJS, `<timestamp>_<name>.js`. Tracking table `pgmigrations`. Pick migration timestamps by hand, 10 days after the previous one.
 - Tests: Node's built-in runner (`node --test`, files in `test/*.test.js`) against `glovesup_test`. No linter. The test setup and the migration tests refuse to run unless DB_NAME ends in `_test` (`test/helpers/guard.js`, preloaded by `npm test`). Never export an env file into the shell: `--env-file` does not override a variable that is already set.
-- Timers: one-minute worker (`scripts/worker.js`) that sweeps the due columns (no `scheduled_jobs` table), run by cron as `glovesup` with `flock -n` so runs never overlap, output to `/var/log/glovesup/worker.log` (logrotate). Cron has a bare PATH, so use absolute paths. Dev box: `npm run worker:dev` by hand, no cron. [NOT SET UP on the Linode]
+- Timers: one-minute worker (`scripts/worker.js`) that sweeps the due columns (no `scheduled_jobs` table), run by cron as `glovesup` with `flock -n` so runs never overlap, output to `/var/log/glovesup/worker.log` (logrotate). Cron has a bare PATH, so use absolute paths. Linode (since Nov 30, 2026): `glovesup`'s crontab runs `* * * * * cd /home/glovesup/glovesup.tv && /usr/bin/flock -n /run/lock/glovesup-worker.lock /usr/bin/node --env-file=/home/glovesup/glovesup.tv/.env scripts/worker.js >> /var/log/glovesup/worker.log 2>&1`; logrotate config `/etc/logrotate.d/glovesup-worker` (needs `su glovesup glovesup`). Check with `sudo crontab -u glovesup -l` and `tail /var/log/glovesup/worker.log`. Dev box: `npm run worker:dev` by hand, no cron.
 - Bind the app to 127.0.0.1 behind Nginx. The old app listened on all interfaces.
 
 **Commands**
@@ -50,7 +50,7 @@ Confirmed from the Nov 13, 2026 stack report and checks on both machines. `[CONF
 | Start (production) | systemd runs `/usr/bin/node --env-file=.env /home/glovesup/glovesup.tv/index.js` with `NODE_ENV=production` (drop-in `override.conf`). Restart with `sudo systemctl restart glovesup` |
 | Back up before any production migration | On the Linode as `matt`: `sudo -u postgres pg_dump -Fc glovesup > ~/backups/glovesup-$(date +%F-%H%M).dump`, then `chmod 600 ~/backups/glovesup-*.dump`. `~/backups` exists (mode 700); 17 GB free on Nov 17, 2026 |
 | Deploy | Matt merges a pull request to main. The Action in `.github/workflows/deploy.yml` SSHes to the Linode and runs `git pull --ff-only`, `npm ci --omit=dev`, `sudo systemctl restart glovesup`. |
-| Prod logs | `journalctl -u glovesup -n 50` |
+| Prod logs | `journalctl -u glovesup -n 50` (app), `tail -n 50 /var/log/glovesup/worker.log` (worker) |
 
 **Merge equals deploy**
 - The Action only pulls, installs and restarts. It does not run migrations or change `.env`, Nginx, cron or systemd. Those are manual steps on the Linode, done before Matt merges.
