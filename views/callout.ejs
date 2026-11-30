@@ -1,8 +1,9 @@
 <%- include('partials/top', { title: 'Call out' }) %>
   <%# S-B2 Call out detail (F-C1). Layout: wireframes/pages/callout-respond.html
       Opponent view: Accept and Decline. Creator view: Edit and Cancel.
-      "Rating at stake" is hidden until slice 2d (ELO). Battles, record and
-      View profile on the opponent card wait for F-F2 and the profile slice. %>
+      "Rating at stake" (slice 2d): the viewer's own +win / -loss on ELO battles while proposed and in play,
+      from current ratings. After a result, the viewer's own "Rating +N (old → new)" line on the Outcome
+      or Result card. Battles, record and View profile on the opponent card wait for F-F2 and the profile slice. %>
 <% const open = b.status === 'proposed';
    const other = role === 'opponent' ? { name: b.challenger_name, elo: b.challenger_elo } : { name: b.opponent_name, elo: b.opponent_elo }; %>
   <main class="page">
@@ -24,12 +25,18 @@
           <dt>Format</dt><dd><%= labels.kind[b.kind] %></dd>
           <dt>Scoring</dt><dd><%= labels.scoring[b.scoring] %></dd>
           <dt>Judging</dt><dd><%= labels.judging[b.judging] %></dd>
+<% if (stake) { %>
+          <dt>Rating at stake</dt><dd><span class="elo-delta elo-delta--up">+<%= stake.win %></span> <span class="elo-delta elo-delta--down">&minus;<%= Math.abs(stake.loss) %></span></dd>
+<% } %>
 <% if (['judging', 'awaiting_panel'].includes(b.status) && b.judging_due_at) { %>
           <dt>Judging due</dt><dd><%- include('partials/time-left', { t: timeLeft(b.judging_due_at), due: b.judging_due_at }) %></dd>
 <% } else { %>
           <dt>Videos due</dt><dd><% if (videosDue) { %><%- include('partials/time-left', { t: videosDue, due: b.submissions_due_at }) %><% } else { %><%= b.submission_days %> days after accept<% } %></dd>
 <% } %>
         </dl>
+<% if (stake) { %>
+        <p class="hint">Based on current ratings. The final change uses the ratings when the result is in.</p>
+<% } %>
 <% if (open && role === 'opponent') { %>
         <div class="card__foot">
           <div class="cluster">
@@ -79,7 +86,7 @@
 <% } %>
 
 <% if (outcome) { %>
-<%- include('partials/outcome', { o: outcome }) %>
+<%- include('partials/outcome', { o: outcome, change: myChange }) %>
 <% } %>
 <%# Missed due date (worker slice, Matt, Nov 25): who missed it and who wins, or void. %>
 <% if (b.status === 'forfeited' || b.status === 'voided') {
@@ -89,6 +96,7 @@
         <div class="card__head"><h2 class="card__title card__title--sm" id="result-h">Result</h2><span class="pill"><%= labels.status[b.status] %></span></div>
 <%   if (b.status === 'forfeited') { %>
         <p class="text-secondary"><%= missed %> missed the due date. <%= winner %> wins by forfeit.</p>
+<%     if (myChange) { %><%- include('partials/rating-change', { c: myChange }) %><% } %>
 <%   } else { %>
         <p class="text-secondary">Neither video came in. The battle is void.</p>
 <%   } %>

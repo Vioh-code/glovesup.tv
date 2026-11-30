@@ -6,6 +6,9 @@
 // - judges are barred from ELO battles (04-permissions-matrix NO, F-E1): no
 //   ELO call out from or to a member without battle.elo.enter, checked at
 //   review, send, edit and accept (either side may have become a judge since).
+// - ELO call outs need both players within 400 points, checked at review,
+//   send, edit and accept (slice 2d: ratings move in between). Out of band at
+//   accept is a 409 and the call out stays proposed.
 // Every state change is one UPDATE whose WHERE clause carries all of its
 // conditions (status proposed, not expired, actor, and for accept the terms
 // version the opponent saw). Zero rows updated means refuse with 409.
@@ -13,7 +16,8 @@ const express = require('express');
 const { pool } = require('../db');
 const { requireLogin } = require('../lib/auth');
 const { notFound: notFoundPage } = require('../lib/web');
-const { parseCalloutForm, eloBandOk, timeLeft, reviewKey } = require('../lib/callouts');
+const { parseCalloutForm, eloBandOk, withinEloBand, timeLeft, reviewKey } = require('../lib/callouts');
+const elo = require('../lib/elo');
 const { LABELS: labels } = require('../lib/labels');
 const {
   VERSION_SQL, TOUCH_SQL, markExpired, viewer, findOpponent, loadCallout, myBattles,
@@ -32,6 +36,7 @@ const OUT_OF_BAND = 'ELO call outs need an opponent within 400 points of your ra
 const JUDGE_SELF = 'Judges cannot enter ELO battles. Pick Just for fun.';
 const JUDGE_OPP = 'That member is a judge and cannot enter ELO battles. Pick Just for fun.';
 const JUDGE_ACCEPT = 'This ELO call out cannot be accepted: judges cannot enter ELO battles.';
+const OUT_OF_BAND_ACCEPT = "Your ratings have moved more than 400 apart since this call out was sent. It can't be accepted as ELO.";
 const TERMS_CHANGED = 'The terms changed. Review them again.';
 const UNREVIEWED = 'You changed the terms after Review. Check them below and send again.';
 // A repeat of the same Send within this window is the same click (double-click
@@ -219,7 +224,19 @@ function calloutRoutes() {
     let videos = null;
     let judges = null;
     let outcome = null;
+    // Slice 2d: on ELO battles, the viewer's own stake (current ratings) while
+    // proposed or in play, and their own ledger row once there is a result.
+    let stake = null;
+    let myChange = null;
     try {
+      if (b.scoring === 'elo') {
+        const mineIsChallenger = b.challenger_user_id === req.viewer.id;
+        if (b.status === 'proposed' || panel.IN_PLAY.includes(b.status)) {
+          stake = mineIsChallenger ? elo.stakes(b.challenger_elo, b.opponent_elo) : elo.stakes(b.opponent_elo, b.challenger_elo);
+        } else if (b.status === 'finalized' || b.status === 'forfeited') {
+          myChange = await elo.changeFor(pool, b.id, req.viewer.id);
+        }
+      }
       const slot = await subs.slotFor(b.id, req.viewer.id);
       if (slot) videos = await subs.videoState(slot.id, req.viewer.id, b.submissions_due_at <= new Date());
       if (b.accepted_at && b.judging === 'official') judges = await panel.panelStatus(b.id);
@@ -231,6 +248,8 @@ function calloutRoutes() {
       videos,
       judges,
       outcome,
+      stake,
+      myChange,
       panelSize: panel.PANEL_SIZE,
       timeLeft,
       labels,
@@ -322,12 +341,21 @@ function calloutRoutes() {
         ? req.body.terms_version : null;
       // One transaction under the battle row lock: the ELO bar for both sides
       // (either may have become a judge since the call out was sent), the
-      // accept (straight to awaiting_panel), the battle's slot (F-C3, a 1v1
-      // has one, position 1) and, on official judging, the draw of up to 3
-      // judges (F-C4) land together or not at all.
+      // 400-point band against both players' current ratings (slice 2d:
+      // ratings move between create and accept), the accept (straight to
+      // awaiting_panel), the battle's slot (F-C3, a 1v1 has one, position 1)
+      // and, on official judging, the draw of up to 3 judges (F-C4) land
+      // together or not at all.
       const out = await panel.withBattle(b.id, async (client, now) => {
         if (now.status === 'proposed' && await judgeBar(now.scoring, now.challenger_user_id, now.opponent_user_id)) {
           return 'barred';
+        }
+        if (now.status === 'proposed' && now.scoring === 'elo') {
+          const { rows: [r] } = await client.query(
+            `SELECT (SELECT elo_rating FROM users WHERE id = $1) AS c, (SELECT elo_rating FROM users WHERE id = $2) AS o`,
+            [now.challenger_user_id, now.opponent_user_id],
+          );
+          if (!withinEloBand(r.c, r.o)) return 'outOfBand';
         }
         const { rows: [acc] } = await client.query(
           `UPDATE battles SET status = 'awaiting_panel', accepted_at = now(),
@@ -346,6 +374,7 @@ function calloutRoutes() {
         return 'accepted';
       });
       if (out === 'barred') return forbidden(res, JUDGE_ACCEPT);
+      if (out === 'outOfBand') return fail(res, 409, REFUSED.accept.heading, OUT_OF_BAND_ACCEPT, `/callouts/${b.id}`);
       if (out === 'accepted') return res.redirect(303, `/callouts/${b.id}`);
       // Still proposed after the refusal means the terms changed since the page was opened.
       return await refuse(res, b.id, 'accept');

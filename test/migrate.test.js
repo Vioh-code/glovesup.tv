@@ -4,6 +4,7 @@ const { execFileSync } = require('node:child_process');
 const path = require('node:path');
 const { requireTestDatabase } = require('./helpers/guard'); // refuses a non-test DB on load
 const { pool } = require('../db');
+const { clearBattles } = require('./helpers/db');
 
 const root = path.join(__dirname, '..');
 
@@ -43,10 +44,18 @@ async function columnExists(table, column) {
   return rows.length > 0;
 }
 
-test('worker, judgments, judge panel, submissions, battles, session and users migrations each revert cleanly, then reapply', async () => {
+test('elo ledger, worker, judgments, judge panel, submissions, battles, session and users migrations each revert cleanly, then reapply', async () => {
   migrate('up');
+  await clearBattles(pool);
+  assert.ok(await tableExists('elo_ledger'));
   assert.ok(await tableExists('judgments'));
   assert.ok(await columnExists('judge_assignments', 'recused_at'));
+
+  migrate('down'); // elo ledger: the table, its trigger and trigger function
+  assert.ok(!(await tableExists('elo_ledger')));
+  const { rows: fn } = await pool.query("SELECT 1 FROM pg_proc WHERE proname = 'elo_ledger_append_only'");
+  assert.equal(fn.length, 0);
+  assert.ok(await columnExists('judge_assignments', 'replaced_at'));
 
   migrate('down'); // worker: replaced_at, the forfeit and void checks, the sweep indexes
   assert.ok(!(await columnExists('judge_assignments', 'replaced_at')));
@@ -106,17 +115,14 @@ test('worker, judgments, judge panel, submissions, battles, session and users mi
   assert.ok(await tableExists('submissions'));
   assert.ok(await tableExists('judge_assignments'));
   assert.ok(await tableExists('judgments'));
+  assert.ok(await tableExists('elo_ledger'));
 });
 
 // Battles accepted before slice 2b have no slot. The migration adds one to
 // each accepted 1v1 battle, and none to call outs that were never accepted.
 test('the submissions migration backfills one slot per accepted 1v1 battle', async () => {
   migrate('up');
-  await pool.query('DELETE FROM judgments');
-  await pool.query('DELETE FROM judge_assignments');
-  await pool.query('DELETE FROM submissions');
-  await pool.query('DELETE FROM battle_slots');
-  await pool.query('DELETE FROM battles');
+  await clearBattles(pool);
   await pool.query("DELETE FROM users WHERE username IN ('mig_a', 'mig_b')");
   const { rows: [a] } = await pool.query(
     `INSERT INTO users (username, email, password_hash, dob_encrypted, age_gate_passed, terms_accepted_at)
@@ -124,6 +130,7 @@ test('the submissions migration backfills one slot per accepted 1v1 battle', asy
   const { rows: [b] } = await pool.query(
     `INSERT INTO users (username, email, password_hash, dob_encrypted, age_gate_passed, terms_accepted_at)
      VALUES ('mig_b', 'mig_b@example.com', 'x', '\\x00', true, now()) RETURNING id`);
+  migrate('down'); // elo ledger
   migrate('down'); // worker
   migrate('down'); // judgments
   migrate('down'); // judge panel
@@ -153,11 +160,7 @@ test('the submissions migration backfills one slot per accepted 1v1 battle', asy
 // slice). Down moves them back. Other statuses are untouched.
 test('the judge panel migration moves accepted battles to awaiting_panel, and down moves them back', async () => {
   migrate('up');
-  await pool.query('DELETE FROM judgments');
-  await pool.query('DELETE FROM judge_assignments');
-  await pool.query('DELETE FROM submissions');
-  await pool.query('DELETE FROM battle_slots');
-  await pool.query('DELETE FROM battles');
+  await clearBattles(pool);
   await pool.query("DELETE FROM users WHERE username IN ('mig_a', 'mig_b')");
   const { rows: [a] } = await pool.query(
     `INSERT INTO users (username, email, password_hash, dob_encrypted, age_gate_passed, terms_accepted_at)
@@ -165,6 +168,7 @@ test('the judge panel migration moves accepted battles to awaiting_panel, and do
   const { rows: [b] } = await pool.query(
     `INSERT INTO users (username, email, password_hash, dob_encrypted, age_gate_passed, terms_accepted_at)
      VALUES ('mig_b', 'mig_b@example.com', 'x', '\\x00', true, now()) RETURNING id`);
+  migrate('down'); // elo ledger
   migrate('down'); // worker
   migrate('down'); // judgments
   migrate('down'); // judge panel: `accepted` may be stored again
@@ -179,6 +183,7 @@ test('the judge panel migration moves accepted battles to awaiting_panel, and do
   const status = async (id) => (await pool.query('SELECT status FROM battles WHERE id = $1', [id])).rows[0].status;
   assert.equal(await status(acc.id), 'awaiting_panel');
   assert.equal(await status(prop.id), 'proposed');
+  migrate('down'); // elo ledger
   migrate('down'); // worker
   migrate('down'); // judgments
   migrate('down'); // judge panel

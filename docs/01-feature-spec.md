@@ -1,7 +1,7 @@
 # GlovesUP Feature Spec (V1)
 
 Doc: 01-feature-spec. Related: 02-data-model, 03-state-flows, 04-permissions-matrix, 05-screen-inventory.
-Last updated: Nov 25, 2026. Owner: Matt.
+Last updated: Nov 30, 2026 (slice 2d, ELO). Owner: Matt.
 
 ## Conventions (read first)
 - Feature IDs use the `F-` prefix (example: `F-C1`). Screen IDs use `S-` and live in 05-screen-inventory (example: `S-B1`). `F-B1` (Create team) and `S-B1` (Create call out) are different things.
@@ -145,11 +145,15 @@ V1 battles that do not affect ELO (Just for fun) use official judges or popular 
 - ELO changes only when official judges decide an ELO battle. Popular vote never does.
 - New players and teams start at 1000. K = 32 for individuals and teams.
 - A forfeit on an ELO battle is a loss. Judges never earn ELO.
+- Formula (Matt, Nov 30, 2026): expected score E_a = 1 / (1 + 10^((R_b − R_a) / 400)). There are no draws (judges never pick void), so the winner gains round(K × (1 − E_winner)) and the loser loses the same number: every result is exactly zero-sum, in whole numbers. Examples: 1000 vs 1000 moves ±16; at the 400 band edge the favourite winning moves ±3 and the underdog winning ±29. No rating floor and no minimum change.
+- A forfeit uses the same formula: the side that forfeited scores 0, the other 1 (Matt, Nov 30, 2026).
+- The ratings used are the ones when the result lands (finalize or forfeit), never a snapshot from accept. A player can have several battles open, so the stake shown before the result is an estimate from current ratings.
+- A ban, suspension or deletion does not stop a rated battle's result from moving both ratings, and never changes ledger rows already written (Matt, Nov 30, 2026).
 - Team battles change only team ELO, never individual ELO. One ELO score per team, same formula, zero-sum.
 - Each of the three pairings is judged individually. The team that wins at least two of three wins the battle.
 - A team can only call out teams within 400 ELO above or below its own.
 - Result reversal after an appeal: needs approval from two different admins. The site owner counts as one of the two. An admin starts the request (that is approval 1); a second admin approves. No one else can reverse a result. Moderators can recommend a reversal in the case notes only.
-- A reversal recalculates ELO for that battle only, by adding ledger rows. Adjustments are logged. Later battles are not recalculated.
+- A reversal recalculates ELO for that battle only, by adding ledger rows. Adjustments are logged. Later battles are not recalculated. How the reversal rows are computed is decided with F-H6 † (see OPEN_ITEMS).
 
 ### Timing and outcomes
 - If a participant misses the submission due date, they forfeit (a loss on ELO battles). If neither submits, the battle is voided with no ELO change.
@@ -161,6 +165,7 @@ V1 battles that do not affect ELO (Just for fun) use official judges or popular 
 - Direct to a named opponent or named team. No open call outs.
 - Valid for 72 hours, then they expire. The creator may edit until the opponent accepts.
 - The creator picks the due date from a dropdown: 3, 5 or 7 days after acceptance.
+- The 400-point band on ELO call outs is checked at create, at edit, and again at accept against both players' current ratings (Matt, Nov 30, 2026). Out of band at accept: the accept is refused and the call out stays proposed; the creator can cancel it or edit it to Just for fun. Battles already accepted are never rechecked.
 - Repeated expiries will carry a penalty. Rules to be defined (F-C9, V2).
 
 ### Team battles

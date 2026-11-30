@@ -307,7 +307,7 @@ test('the opponent sees Accept and Decline; the creator sees Edit and Cancel', a
   const asAlice = (await (await as('Alice')).get(`/callouts/${id}`)).html;
   assert.match(asAlice, /Cancel call out/);
   assert.doesNotMatch(asAlice, /Accept call out/);
-  assert.doesNotMatch(asAlice + asBob, /Rating at stake/); // hidden until slice 2d
+  assert.doesNotMatch(asAlice + asBob, /Rating at stake/); // Just for fun: no stake (slice 2d)
 });
 
 // --- Accept, decline, cancel ---
@@ -901,6 +901,64 @@ test('an ELO call out cannot be accepted if either side is now a judge; it stays
 test('a judge can still accept a Just for fun call out', async () => {
   await makeJudge('bob');
   const id = await callout('alice', 'bob');
+  assert.equal((await accept(await as('Bob'), id)).status, 303);
+  assert.equal((await battle(id)).status, 'awaiting_panel');
+});
+
+// --- Slice 2d: accept rechecks the 400-point band (Matt, Nov 30, 2026) ---
+// Ratings can move between create and accept. An ELO call out whose players
+// are now more than 400 apart cannot be accepted (409); it stays proposed with
+// no slot and no judges. Just for fun is never checked.
+
+const OUT_OF_BAND_ACCEPT = "Your ratings have moved more than 400 apart since this call out was sent. It can't be accepted as ELO.";
+const setElo = (name, r) => pool.query('UPDATE users SET elo_rating = $2 WHERE id = $1', [ids[name], r]);
+const slotsOf = async (id) => Number((await pool.query('SELECT count(*) FROM battle_slots WHERE battle_id = $1', [id])).rows[0].count);
+const judgesOf = async (id) => Number((await pool.query('SELECT count(*) FROM judge_assignments WHERE battle_id = $1', [id])).rows[0].count);
+
+// 31
+test('accept is refused (409) when the ratings moved more than 400 apart after the call out was sent', async () => {
+  for (const [who, r] of [['alice', 1401], ['bob', 1401], ['alice', 599]]) {
+    await setElo('alice', 1000);
+    await setElo('bob', 1000);
+    const id = await callout('alice', 'bob', { scoring: 'elo', elo_band_ok: true });
+    await setElo(who, r);
+    const res = await accept(await as('Bob'), id);
+    assert.equal(res.status, 409, `${who} ${r}`);
+    assert.ok(res.html.includes(OUT_OF_BAND_ACCEPT.replace(/'/g, '&#39;')) || res.html.includes(OUT_OF_BAND_ACCEPT), `${who} ${r}`);
+    const row = await battle(id);
+    assert.equal(row.status, 'proposed');
+    assert.equal(row.accepted_at, null);
+    assert.equal(await slotsOf(id), 0);
+    assert.equal(await judgesOf(id), 0);
+  }
+});
+
+// 32
+test('accept at exactly 400 apart is allowed (inclusive)', async () => {
+  const id = await callout('alice', 'bob', { scoring: 'elo', elo_band_ok: true });
+  await setElo('alice', 1400);
+  assert.equal((await accept(await as('Bob'), id)).status, 303);
+  assert.equal((await battle(id)).status, 'awaiting_panel');
+  assert.equal(await slotsOf(id), 1);
+});
+
+// 33
+test('a Just for fun accept ignores the band', async () => {
+  const id = await callout('alice', 'bob');
+  await setElo('alice', 2000);
+  assert.equal((await accept(await as('Bob'), id)).status, 303);
+  assert.equal((await battle(id)).status, 'awaiting_panel');
+});
+
+// 34
+test('after the creator edits an out-of-band call out to Just for fun, accept succeeds', async () => {
+  const id = await callout('alice', 'bob', { scoring: 'elo', elo_band_ok: true });
+  await setElo('bob', 1500);
+  assert.equal((await accept(await as('Bob'), id)).status, 409);
+  const a = await as('Alice');
+  const save = await a.post(`/callouts/${id}`, { ...withReview('Bob', { scoring: 'fun' }), _csrf: a.token });
+  assert.equal(save.status, 303);
+  assert.equal((await battle(id)).scoring, 'fun');
   assert.equal((await accept(await as('Bob'), id)).status, 303);
   assert.equal((await battle(id)).status, 'awaiting_panel');
 });

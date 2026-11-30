@@ -1,7 +1,7 @@
 # GlovesUP V1 Permissions Matrix
 
 Doc: 04-permissions-matrix. Related: 01-feature-spec (section 8, Roles), 02-data-model (roles, permissions tables).
-Last updated: Nov 25, 2026. Owner: Matt.
+Last updated: Nov 30, 2026 (slice 2d, ELO). Owner: Matt.
 
 ## Conventions (read first)
 - Roles stack. Every account is a Member. Staff and judges hold extra roles on top. A user can do anything any of their roles allows.
@@ -67,7 +67,7 @@ An owner cannot leave a team until ownership passes to an officer. A team is del
 | Recommend a result reversal (case notes only) | - | - | - | - | - | Y | Y | Y | Y |
 | Start or approve a result reversal (two different admins; the site owner may be one) | - | - | - | - | - | - | Y | Y | Y |
 
-Judges are barred from ELO battles but may enter Just for fun battles that have no official sponsor. The bar covers both sides: no ELO call out from a judge or to a judge, checked at create, edit and accept (either side may have become a judge after the call out was sent). It is a deny row in role_permissions, which wins over the Member allow. A moderator or admin cannot sub in as a judge on a battle they are in †. A reversal changes only after two different admins approve it; no other role can change a result.
+Judges are barred from ELO battles but may enter Just for fun battles that have no official sponsor. The bar covers both sides: no ELO call out from a judge or to a judge, checked at create, edit and accept (either side may have become a judge after the call out was sent). It is a deny row in role_permissions, which wins over the Member allow. ELO call outs also need both players within 400 points, checked at create, edit and again at accept (slice 2d). Ratings move only through finalize and the worker's forfeit; no route or role writes the ELO ledger. A moderator or admin cannot sub in as a judge on a battle they are in †. A reversal changes only after two different admins approve it; no other role can change a result.
 
 Judging (slice 2c-2, Matt, Nov 25, 2026): "Pick a winner" is the `judge.judgment.submit` permission and recusal is part of `judge.assignment.respond`. A judge acts only on their own assignment (anyone else's gets not found), and a revoked, banned or suspended judge can do neither. Until the battle log slice builds the public battle page (S-P7), the outcome shows to the two players and the panel judges only.
 

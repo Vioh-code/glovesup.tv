@@ -1,7 +1,7 @@
 # GlovesUP V1 Screen Inventory
 
 Doc: 05-screen-inventory. Related: 01-feature-spec (F- IDs), 04-permissions-matrix (who sees what). The drawn wireframes show what is done; remaining gaps are in OPEN_ITEMS.md.
-Last updated: Nov 25, 2026 (worker slice). Owner: Matt.
+Last updated: Nov 30, 2026 (slice 2d, ELO). Owner: Matt.
 
 ## Conventions (read first)
 - Screen IDs use the `S-` prefix (example: `S-B1`). Feature IDs use `F-` (example: `F-B1` is Create team; `S-B1` is Create call out).
@@ -75,7 +75,7 @@ These follow the battle lifecycle in order. Every screen shows its countdown.
 | ID | Screen | What it holds | Features |
 |---|---|---|---|
 | S-B1 | Create call out | A four-step form: opponent (named player or team, with ELO and a within-400 check on ELO call outs), format (1v1 or 3v3, with the roster picker for team battles), scoring and judging (ELO or Just for fun; Official judges or popular vote, where ELO requires official judges), and due days (dropdown: 3, 5 or 7). Ends with a review screen | F-C1, F-C2 |
-| S-B2 | Call out detail | The proposal, a 72-hour countdown, and the buttons that fit the viewer: Accept and Decline for the opponent, Edit and Cancel for the creator. After a missed due date, a Result card: "[name] missed the due date. [name] wins by forfeit." or "Neither video came in. The battle is void." (worker slice) | F-C1, F-C6 |
+| S-B2 | Call out detail | The proposal, a 72-hour countdown, and the buttons that fit the viewer: Accept and Decline for the opponent, Edit and Cancel for the creator. After a missed due date, a Result card: "[name] missed the due date. [name] wins by forfeit." or "Neither video came in. The battle is void." (worker slice). On ELO battles (slice 2d): "Rating at stake" in the terms card while proposed and in play, the viewer's own "+N" on a win and "−N" on a loss from current ratings, with the hint "Based on current ratings. The final change uses the ratings when the result is in."; after the result, the viewer's own line "Rating +N (old → new)" on the Outcome card (finalize) and the Result card (forfeit). Not drawn in the wireframes; uses the `elo-delta` style. Judges (S-J2) and Just for fun battles show none. Accepting an ELO call out whose players are now more than 400 apart is refused: "Your ratings have moved more than 400 apart since this call out was sent. It can't be accepted as ELO." | F-C1, F-C5, F-C6 |
 | S-B3 | My battles | Tabs for Incoming, Outgoing, Active, and Past. Past links to battle detail. Target of the Battles nav link | F-C1, F-C8 |
 | S-B4 | Panel status | A section of S-B7 (the battle page), not its own page. Read-only. Each drawn judge as J1, J2, J3 with their status (Waiting for reply, Accepted, or Judged once they submit) and a reply countdown. Players see statuses only, never judge names or picks (Matt, Nov 25, 2026). After finalize the battle page adds the Judging outcome card: winner, "2 of 3" or "3 of 3", and each judge's username, pick and reason. Shows a waiting message when fewer than 3 judges are drawn. No buttons | F-C4 |
 | S-B5 | Submit video | Paste a YouTube link, preview with the saved title and thumbnail, Replace and Cancel before the lock (the due date, or the second video going in), and the due-date countdown. The opponent shows as Waiting or Submitted; their video appears once both are in or the due date passes | F-C3 |
