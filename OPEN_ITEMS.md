@@ -13,7 +13,6 @@ All 46 screens are drawn in the wireframe package (index.html and pages/). The w
 - Team battles: S-J2 and the battle outcome show one pairing. Build repeats it per pairing.
 
 ## Decisions still open
-- Rule until slice 2d is live (Matt, Nov 25, 2026): no ELO call outs in production. Written rule only, no code gate: nothing stops a verified member from sending one, so do not create any. Judge roles in production are allowed; Just for fun battles never touch ratings. It ends (Matt, Nov 30) once the slice 2d migration has run on the Linode, the PR is merged and deployed, and the smoke test passes; the close-out docs PR removes this item. The 2d migration refuses to run if any ELO battle is already finalized or forfeited (the dev box had none on Nov 30).
 - Limit open call outs between the same two players? More than one is allowed today; the docs do not say. Raised again for ELO in slice 2d (stacking rated battles between one pair); left open, not built (Matt, Nov 30).
 - Cap or rate limit on call outs one member can send (spam risk). Not in the docs.
 - What a ban, suspension or deletion does to that member's open call outs and battles (moderation slice, F-G2). Decided for results (slice 2d, Matt, Nov 30): a rated battle's result still moves both ratings, and ledger rows are never changed. Today a call out from a member banned after sending can still be accepted, and edit does not recheck the opponent's status or verification (only the band), so a creator can still edit, even to ELO, against an opponent banned after it was sent.
@@ -63,6 +62,7 @@ All 46 screens are drawn in the wireframe package (index.html and pages/). The w
 - Production submit pages are untested. The Nov 25 smoke test after slice 2b passed, but glovera is the only verified production account, so no accepted battle exists to open S-B5 (Submit video) or the S-B2 Battle status card. Test them once a second verified production account exists (created and verified by hand, only when Matt says so).
 - Production has no battles yet: the slice 2b migration backfilled 0 slots, and the slice 2c-1 migration moved 0 battles to `awaiting_panel`.
 - The worker runs every minute in production since Nov 30, 2026 (16:19) and acts on real battles: call out expiry, forfeit or void at a missed due date, judge replacement, panel top-up and the daily link recheck. The forfeit and void path (S-B2 Result card) and the gravestone are untested in production.
+- ELO is live in production since Nov 30, 2026 (slice 2d), but no ELO battle exists there yet: the stake, the accept band recheck, the rating moves at finalize and forfeit, and the rating line are untested in production. Testing needs the same accounts as the judging flow (below).
 - No judge role is granted in production yet. The judge panel (S-B4 section, S-J1 Judging, the S-M1 judge request item, the ELO bar for judges) and the judging flow from slice 2c-2 (S-J2 pick and reason, recusal, finalize, the outcome card, the S-M1 "Judge this battle" item) are untested in production. Testing it needs a verified judge account and a second verified player account, created and verified by hand, only when Matt says so.
 - The Linode has 20 pending OS updates (3 security) and needs a reboot. Do both in the Dec 7, 2026 monthly update session.
 - The production DOB_ENC_KEY is stored in Matt's password manager. Losing it loses every stored DOB.
@@ -114,7 +114,7 @@ Built: S-J2 (pick plus a typed reason, a checked YouTube review video, or both; 
 - Rate limit on Check link: `/judging/:id/check-link` is in the Check link item under "Decisions still open". No limit built.
 - Team battle judging waits for the teams slice: `finalize()` and `teamResult()` handle three slots, but the S-J2 form and submit take one slot, so a team battle throws until the teams slice builds the three-pick form.
 - The S-B4 hint and the S-B3 Past tab do not show who won yet (Past shows "Finalized"). Recent results on S-M1 wait for a later slice.
-- Production: no judge role granted yet, so the judging flow is untested there (see Production). The rule stands: no ELO call outs in production until slice 2d is live.
+- Production: no judge role granted yet, so the judging flow is untested there (see Production). ELO call outs are allowed in production since slice 2d went live (Nov 30, 2026).
 
 ## Worker slice (timers): done, live Nov 30, 2026 (PR #15)
 Migration `1799712000000_worker` ran on the Linode before the merge, after a backup (the 4 checks, the 4 partial indexes and the migration record checked). Set up on the Linode by hand (Matt, Nov 30):
@@ -124,7 +124,7 @@ Migration `1799712000000_worker` ran on the Linode before the merge, after a bac
 - The worker has run every minute since 16:19 UTC Nov 30; the heartbeat is in the log.
 
 Built: `scripts/worker.js` and `lib/worker.js` (the one-minute worker, sweeping the due columns; no `scheduled_jobs` table), call out expiry, forfeit or void at a missed due date (F-C1, F-C3, F-C6 part), judge replacement after 48 hours and 5 days, panel top-up, the daily oEmbed recheck (`dead_link` and back), the gravestone on S-B5, S-B2 and S-J2, the S-B2 Result card for forfeits and voids, the S-J1 "Time ran out" message, `npm run worker:dev`. Migration `1799712000000_worker` (`judge_assignments.replaced_at`, the replaced_reason, forfeit and void checks, four partial indexes). Known gaps left:
-- Production: the worker acts on real battles from now on. The judging flow and the forfeit and void path are still untested in production (see Production). No ELO call outs in production until slice 2d is live.
+- Production: the worker acts on real battles from now on. The judging flow and the forfeit and void path are still untested in production (see Production). ELO call outs are allowed in production since slice 2d went live (Nov 30, 2026).
 - The explicit Forfeit button (F-C6, S-B6) comes in a later slice (after 2d, since it states the ELO loss).
 - Team battles: the due-date close logs an error for a team battle and leaves it (teams slice); replacement, top-up and the stuck report skip team battles.
 - No `stuck` status: stuck battles are a daily log line (12:00 UTC) until F-H6. If the 12:00 or a minute-0 run is skipped (flock), that day's report or that hour's heartbeat is missed.
@@ -133,7 +133,8 @@ Built: `scripts/worker.js` and `lib/worker.js` (the one-minute worker, sweeping 
 - The gravestone shows the saved title, not the saved thumbnail (05 marks the thumbnail †).
 - Popular vote battles with both videos in stay `awaiting_panel` until the popular vote slice; the worker leaves them alone.
 
-## Slice 2d (ELO): built Nov 30, 2026, not live yet
+## Slice 2d (ELO): done, live Nov 30, 2026 (PR #17)
+Migration `1800576000000_elo_ledger` ran on the Linode before the merge, after a backup. Its safety check passed (no ELO battles existed). Checked: the table, the 4 CHECKs, the `elo_ledger_one_result` unique index, both foreign keys, the append-only trigger and the migration record. Service restarted clean, health ok, worker heartbeats in the log; smoke test passed (dashboard and Create a call out load for glovera). Browser test on the dev box passed (stake, accept, judging, rating line, dashboard rating). The rule "no ELO call outs in production until slice 2d is live" ended with this deploy (Matt, Nov 30).
 Built: `lib/elo.js` (the formula, K = 32, zero-sum whole numbers; `stakes()`; `applyResult()` for 1v1), rating moves inside `finalize()` (reason `result`) and the worker's missed-due-date forfeit (reason `forfeit`), the 400-band recheck at accept (409, the call out stays proposed), S-B2 "Rating at stake" and the "Rating +N (old → new)" line on the Outcome and Result cards. Migration `1800576000000_elo_ledger` (elo_ledger, the append-only trigger, the one-result index, the guard). Test cleanup truncates (`TRUNCATE battles CASCADE`) because the trigger and RESTRICT block DELETE. Known gaps left:
 - Team ELO: `eloChange()` takes any two ratings; `applyResult()` throws for team battles until the teams slice.
 - Reversals and manual adjustments: no table, route or screen (F-H6, S-S10). The reversal math is † (Decisions still open).
@@ -142,4 +143,4 @@ Built: `lib/elo.js` (the formula, K = 32, zero-sum whole numbers; `stakes()`; `a
 - The explicit Forfeit button (S-B6) can state the ELO loss with `stakes()` when it is built.
 - The accept band check reads both ratings without locking them; a result landing at the same moment counts as after the accept.
 - The ledger's trigger blocks UPDATE and DELETE, not TRUNCATE or a table owner dropping the trigger. The DB role split (Open after the Nov 17 cutover) would close that.
-- Production: ELO call outs stay off until this slice is live (see Decisions still open).
+- Production: no ELO battles exist yet, so the ELO flow (stake, accept band recheck, rating moves at finalize and forfeit, the rating line) is untested there (see Production).
