@@ -1,14 +1,12 @@
-// Test cleanup only. Battles, slots, submissions, judge assignments and judgments are
-// never deleted by the app (02-data-model: Keep); the foreign keys block it,
-// so tests clear the child tables first. user_roles rows go with their user
-// (ON DELETE CASCADE).
+// Test cleanup only. Battles, slots, submissions, judge assignments, judgments
+// and ELO ledger rows are never deleted by the app (02-data-model: Keep). The
+// ledger is append-only (a trigger refuses DELETE) and battles with ledger rows
+// cannot be deleted (RESTRICT), so tests truncate instead: TRUNCATE fires no
+// row triggers, and CASCADE clears every table that points at battles
+// (slots, submissions, judge assignments, judgments, elo_ledger) whichever
+// of them exist. user_roles rows go with their user (ON DELETE CASCADE).
 async function clearBattles(pool) {
-  // judgments (slice 2c-2) is missing while a migration test has reverted it.
-  await pool.query("DO $$ BEGIN IF to_regclass('public.judgments') IS NOT NULL THEN DELETE FROM judgments; END IF; END $$");
-  await pool.query('DELETE FROM judge_assignments');
-  await pool.query('DELETE FROM submissions');
-  await pool.query('DELETE FROM battle_slots');
-  await pool.query('DELETE FROM battles');
+  await pool.query('TRUNCATE battles CASCADE');
 }
 
 module.exports = { clearBattles };

@@ -113,7 +113,8 @@ test('the four partial indexes for the worker sweeps exist with their conditions
 // 5
 test('the worker migration reverts cleanly and reapplies', async () => {
   await clearBattles(pool);
-  migrate('down');
+  migrate('down'); // elo ledger (slice 2d) sits on top
+  migrate('down'); // worker
   const { rows: col } = await pool.query(
     "SELECT 1 FROM information_schema.columns WHERE table_name = 'judge_assignments' AND column_name = 'replaced_at'",
   );

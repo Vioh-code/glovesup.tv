@@ -6,7 +6,7 @@
 // - a reason is typed (1 to 2,000 characters), a checked YouTube review
 //   video, or both;
 // - the battle is finalized only when all 3 seats have submitted; never on
-//   fewer picks. Judges never produce void. ELO does not move (slice 2d);
+//   fewer picks. Judges never produce void. ELO moves from slice 2d (test/elo.test.js);
 // - recusal: an accepted judge who has not submitted. A replacement is drawn
 //   at once and the battle goes back to awaiting_panel; the others' due dates
 //   stay; the replacement gets 5 days when the battle re-enters judging;
@@ -378,7 +378,7 @@ test('a pick after score_due_at is still taken while the worker has not replaced
 
 // --- Majority and finalize ---
 
-test('2 of 3: two agreeing picks do not finalize; the third does, with the majority result; ELO does not move', async () => {
+test('2 of 3: two agreeing picks do not finalize; the third does, with the majority result; ELO moves for the players only (slice 2d)', async () => {
   await judges(3);
   const id = await judgingBattle({ scoring: 'elo' });
   const [a, b, c] = await panel(id);
@@ -400,7 +400,9 @@ test('2 of 3: two agreeing picks do not finalize; the third does, with the major
   assert.equal(rows.length, 3);
   assert.ok(rows.every((j) => j.reasons_public_at && j.reasons_public_at.getTime() === rows[0].reasons_public_at.getTime()));
   assert.ok((await panel(id)).every((x) => x.status === 'scored'));
-  for (const n of ['Alice', 'Bob', a.username, b.username, c.username]) assert.equal(await elo(n), 1000, n);
+  assert.equal(await elo('Alice'), 984);
+  assert.equal(await elo('Bob'), 1016);
+  for (const n of [a.username, b.username, c.username]) assert.equal(await elo(n), 1000, n);
 });
 
 test('3 of 3: a unanimous panel finalizes and the card says 3 of 3', async () => {
