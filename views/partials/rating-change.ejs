@@ -1,0 +1,3 @@
+<%# A player's own rating change for a finalized or forfeited ELO battle (slice 2d, 05-screen-inventory S-B2).
+    c = elo.changeFor(...): { rating_before, rating_after, delta }. Not drawn in the wireframes (Matt, Nov 30). %>
+  <p class="text-secondary" style="margin-top:var(--space-3)">Rating <span class="elo-delta elo-delta--<%= c.delta >= 0 ? 'up' : 'down' %>"><%- c.delta >= 0 ? '+' + c.delta : '&minus;' + Math.abs(c.delta) %></span> (<%= c.rating_before %> &rarr; <%= c.rating_after %>)</p>

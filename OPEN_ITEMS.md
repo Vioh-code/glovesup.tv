@@ -13,11 +13,11 @@ All 46 screens are drawn in the wireframe package (index.html and pages/). The w
 - Team battles: S-J2 and the battle outcome show one pairing. Build repeats it per pairing.
 
 ## Decisions still open
-- Does accept recheck the 400-point band? Today it is checked at create and edit only. Decide before slice 2d (ELO), when ratings start to move.
-- Rule until slice 2d is live (Matt, Nov 25, 2026): no ELO call outs in production. Written rule only, no code gate: nothing stops a verified member from sending one, so do not create any. Judge roles in production are allowed; Just for fun battles never touch ratings. Slice 2d: ELO battles finalized before it have no ledger rows; on the dev box they come from the seed script, and production must have none.
-- Limit open call outs between the same two players? More than one is allowed today; the docs do not say.
+- Rule until slice 2d is live (Matt, Nov 25, 2026): no ELO call outs in production. Written rule only, no code gate: nothing stops a verified member from sending one, so do not create any. Judge roles in production are allowed; Just for fun battles never touch ratings. It ends (Matt, Nov 30) once the slice 2d migration has run on the Linode, the PR is merged and deployed, and the smoke test passes; the close-out docs PR removes this item. The 2d migration refuses to run if any ELO battle is already finalized or forfeited (the dev box had none on Nov 30).
+- Limit open call outs between the same two players? More than one is allowed today; the docs do not say. Raised again for ELO in slice 2d (stacking rated battles between one pair); left open, not built (Matt, Nov 30).
 - Cap or rate limit on call outs one member can send (spam risk). Not in the docs.
-- What a ban, suspension or deletion does to that member's open call outs and battles (moderation slice, F-G2). Today a call out from a member banned after sending can still be accepted, and edit does not recheck the opponent's status or verification (only the band), so a creator can still edit, even to ELO, against an opponent banned after it was sent.
+- What a ban, suspension or deletion does to that member's open call outs and battles (moderation slice, F-G2). Decided for results (slice 2d, Matt, Nov 30): a rated battle's result still moves both ratings, and ledger rows are never changed. Today a call out from a member banned after sending can still be accepted, and edit does not recheck the opponent's status or verification (only the band), so a creator can still edit, even to ELO, against an opponent banned after it was sent.
+- Result reversal math (F-H6) †: how the `appeal_reversal` ledger rows are computed. Option raised in slice 2d: undo the original change and apply the new result, both from the original `rating_before` pair, one row per side. Left undecided (Matt, Nov 30); only the ledger CHECK allows the reasons `appeal_reversal` and `adjustment` today. No reversal table, route or screen yet.
 - Repeat Send window: a same-terms Send within 10 seconds lands on the call out already made. The window is not in the docs; confirm or change it.
 - Rate limit on Check link? S-B5 (`/battles/:id/video/check`): each Check and Submit makes one oEmbed request from the server; only the two players of an open, unlocked battle can trigger it (from slice 2b). S-J2 (`/judging/:id/check-link`): the same, for the review video; only a panel judge who may pick now can trigger it (from slice 2c-2). Not in the docs. No limit built.
 - Accept a YouTube link typed without http:// or https://? Today "youtu.be/ID" is refused with the format message. Not in the docs (from slice 2b).
@@ -28,8 +28,7 @@ All 46 screens are drawn in the wireframe package (index.html and pages/). The w
 - Email templates (verification, reset, call out events, judge requests, case updates).
 
 ## Deferred to later
-- ELO test cases and seed data.
-- Slice 2d (ELO) notes: add the elo_ledger rows inside `finalize()` in `lib/judging.js` (marked "Slice 2d hook"), in the same transaction, for `scoring = 'elo'` only. Also at the "Slice 2d hook" in `closeSubmissions()` in `lib/worker.js`: a missed-due-date forfeit on an ELO battle adds rows with reason `forfeit` (forfeited_by loses); a void adds none. Decide whether a forfeit uses the normal expected-score formula for the loss. No ELO call outs in production until 2d is live (see Decisions still open). Decide the 400-band recheck at accept first.
+- ELO seed data for the dev box (no ELO battles exist there yet; build them through the app).
 - Logging design (separate chat).
 - Fight card (not V1).
 - Score cards and a score card builder (future feature, not in V1).
@@ -70,7 +69,7 @@ All 46 screens are drawn in the wireframe package (index.html and pages/). The w
 
 ## Slice 2a (call outs): done, live Nov 24, 2026 (PR #7)
 Built: S-B1, S-B2, S-B3, S-M1 call out parts; F-C1, F-C2 (1v1 only). Migration 1796256000000_battles ran on the Linode Nov 24. Open decisions from this slice moved to "Decisions still open". Known gaps left:
-- "Rating at stake +N −N" on S-B2 is hidden until slice 2d (ELO). `lib/elo.js` is built there.
+- "Rating at stake +N −N" on S-B2: built in slice 2d (`lib/elo.js`).
 - Team call outs (3v3) wait for the teams slice. `battles.challenger_team_id` and `opponent_team_id` get their foreign keys then.
 - Rules not enforced yet because their tables do not exist: blocked users cannot call out the blocker (blocks), call out emails (F-H7), audit log rows for call out actions (F-H3). Judges barred from ELO call outs is enforced from slice 2c-1.
 - Expiry: the worker expires call outs every minute (worker slice). Actions still refuse a call out past `expires_at`, and page loads still mark past-due call outs expired, so a page is never a minute behind. An expired call out sorts on Past by `expires_at`.
@@ -104,7 +103,7 @@ Built: roles tables (F-H2 part), the random draw of 3 judges at accept, S-J1 Jud
 ## Slice 2c-2 (judging): done, live Nov 25, 2026 (PR #13)
 Migration `1798848000000_judgments` ran on the Linode before the merge, after a backup (judgments table, `judge_assignments.recused_at`, the 5 `judge.judgment.submit` grants and the migration record checked). Smoke test passed: `/judging` as glovera shows "Only judges", health ok. Browser test on the dev box passed (picks, video-only review, 2-of-3 finalize, outcome card, S-J1 history); recusal is covered by tests only.
 Built: S-J2 (pick plus a typed reason, a checked YouTube review video, or both; Check link; Submit locks), the 2-of-3 majority and finalize (slot and battle result, finalized_at, reasons_public_at; team rule as a tested function for the teams slice), recusal (S-J1 and S-J2), the outcome card on the battle page with judge usernames after finalize, "Judged" on S-B4, S-J1 Ready to judge, Judge and View, and the S-M1 "Judge this battle" item. The settle() fix: a seat is an accepted or scored assignment. Migration `1798848000000_judgments` (judgments, judgment_pick, judge_assignments.recused_at, the battles finalized check, the judge.judgment.submit seed). Known gaps left:
-- ELO does not move on finalize (slice 2d hook in `finalize()`).
+- ELO moves on finalize from slice 2d.
 - Picks, recusals and finalize write no audit log rows (F-H3 not built) and send no email (F-H7).
 - A judge who never picks is replaced by the worker after `score_due_at` when a free judge exists; until then a pick after it is still taken. No replacement free: the battle waits and shows in the daily stuck log (the `stuck` status and S-S10 come with F-H6).
 - Battle videos are rechecked daily by the worker (judges judge whatever is linked; a dead one shows the gravestone). Judge review videos are not rechecked (Matt, Nov 25): they are hidden until finalize and rechecks stop at finalize.
@@ -134,3 +133,13 @@ Built: `scripts/worker.js` and `lib/worker.js` (the one-minute worker, sweeping 
 - The gravestone shows the saved title, not the saved thumbnail (05 marks the thumbnail †).
 - Popular vote battles with both videos in stay `awaiting_panel` until the popular vote slice; the worker leaves them alone.
 
+## Slice 2d (ELO): built Nov 30, 2026, not live yet
+Built: `lib/elo.js` (the formula, K = 32, zero-sum whole numbers; `stakes()`; `applyResult()` for 1v1), rating moves inside `finalize()` (reason `result`) and the worker's missed-due-date forfeit (reason `forfeit`), the 400-band recheck at accept (409, the call out stays proposed), S-B2 "Rating at stake" and the "Rating +N (old → new)" line on the Outcome and Result cards. Migration `1800576000000_elo_ledger` (elo_ledger, the append-only trigger, the one-result index, the guard). Test cleanup truncates (`TRUNCATE battles CASCADE`) because the trigger and RESTRICT block DELETE. Known gaps left:
+- Team ELO: `eloChange()` takes any two ratings; `applyResult()` throws for team battles until the teams slice.
+- Reversals and manual adjustments: no table, route or screen (F-H6, S-S10). The reversal math is † (Decisions still open).
+- Rating changes write no audit log rows (F-H3).
+- S-B3 My battles, the dashboard, profiles, the battle log and leaderboards show no rating changes yet (their slices). The dashboard "Your rating" card already shows the current rating.
+- The explicit Forfeit button (S-B6) can state the ELO loss with `stakes()` when it is built.
+- The accept band check reads both ratings without locking them; a result landing at the same moment counts as after the accept.
+- The ledger's trigger blocks UPDATE and DELETE, not TRUNCATE or a table owner dropping the trigger. The DB role split (Open after the Nov 17 cutover) would close that.
+- Production: ELO call outs stay off until this slice is live (see Decisions still open).

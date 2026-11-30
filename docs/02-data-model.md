@@ -1,7 +1,7 @@
 # GlovesUP V1 Data Model
 
 Doc: 02-data-model. Related: 01-feature-spec (F- IDs), 03-state-flows (timers and statuses), 04-permissions-matrix.
-Last updated: Nov 25, 2026 (worker slice). Owner: Matt.
+Last updated: Nov 30, 2026 (slice 2d, ELO). Owner: Matt.
 
 ## Conventions (read first)
 - `†` marks a detail inferred and not yet confirmed. Everything without `†` is decided.
@@ -203,16 +203,18 @@ Unique (assignment_id, slot_id). Kept for history (no cascade). An assignment be
 | voided_at, voided_by | timestamp, uuid | Admins can void and recompute |
 
 ### elo_ledger
-Append-only.
+Append-only: a trigger refuses UPDATE and DELETE (slice 2d, migration `1800576000000_elo_ledger`).
 | Field | Type | Notes |
 |---|---|---|
-| subject_type, subject_id | enum, uuid | user or team |
-| battle_id | uuid | Null for manual adjustments |
-| rating_before, rating_after, delta, k_factor | integer | K is 32 |
-| reason | enum | result, forfeit, appeal_reversal, adjustment |
-| created_at, created_by | timestamp, uuid | |
+| subject_type, subject_id | text, uuid | user or team (CHECK). subject_id has no foreign key: it points at users or, from the teams slice, teams |
+| battle_id | uuid | Null exactly on `adjustment` rows (CHECK). Battles with ledger rows cannot be deleted (RESTRICT) |
+| rating_before, rating_after, delta, k_factor | integer | K is 32. CHECK delta = rating_after − rating_before |
+| reason | text | result, forfeit, appeal_reversal, adjustment (CHECK). Finalize writes `result`; a forfeit writes `forfeit` on both rows |
+| created_at, created_by | timestamp, uuid | created_at defaults to the clock time (`clock_timestamp()`), read after the row locks, so rows for one subject are in order. created_by is null for system rows (finalize, the worker) |
 
-The current rating on users and teams is a cached copy of the latest ledger row. A reversed appeal adds ledger rows for that battle only and does not recalculate later battles.
+One `result` or `forfeit` row per battle and subject (partial unique index `elo_ledger_one_result`), so a battle can never move a rating twice; reversal and adjustment rows are not limited by it. There are no opening rows: a subject's first row starts from 1000.
+
+The current rating on users and teams is a cached copy of the latest ledger row (1000 with no rows), written in the same transaction as the row. Both players' rows are locked in id order before the ratings are read. A reversed appeal adds ledger rows for that battle only and does not recalculate later battles; how those rows are computed is decided with F-H6 †.
 
 ### result_reversals
 A result can change only through this table, and only after two different admins approve.

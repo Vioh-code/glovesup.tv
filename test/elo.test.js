@@ -72,7 +72,8 @@ async function accepted(ch, op, { scoring = 'elo', status = 'submissions_open', 
   );
   if (status !== 'submissions_open') {
     await pool.query(
-      `UPDATE battles SET status = $2, judging_due_at = CASE WHEN $2 = 'judging' THEN now() + interval '5 days' END
+      `UPDATE battles SET status = $2::battle_status,
+              judging_due_at = CASE WHEN $2::battle_status = 'judging' THEN now() + interval '5 days' END
        WHERE id = $1`, [b.id, status],
     );
   }
@@ -123,13 +124,14 @@ async function pastDue(ch, op, { scoring = 'elo', inName = null } = {}) {
 const close = () => worker.closeSubmissions({ now: new Date(), log: silent });
 
 // Every ledger row chains to the subject's previous row, and the cached rating
-// is the latest rating_after (or 1000 with no rows).
-async function assertInvariant() {
+// is the latest rating_after (or 1000 with no rows). `start`: ratings a test
+// set by hand, by username, before any row.
+async function assertInvariant(start = {}) {
   const rows = await allRows();
   const { rows: users } = await pool.query('SELECT id, username, elo_rating FROM users');
   for (const u of users) {
     const mine = rows.filter((r) => r.subject_type === 'user' && r.subject_id === u.id);
-    let prev = 1000;
+    let prev = start[u.username] ?? 1000;
     for (const r of mine) {
       assert.equal(r.rating_before, prev, `${u.username} chain`);
       assert.equal(r.rating_after - r.rating_before, r.delta, `${u.username} delta`);
@@ -287,7 +289,7 @@ test('concurrency: two ELO battles for the same player finalizing at the same mo
   assert.equal(await rating('alice'), 1000 + d1 + d2);
   assert.ok([1040, 1039].includes(await rating('alice'))); // 1016 + 24, or 1024 + 15
   assert.equal((await allRows()).length, 4);
-  await assertInvariant();
+  await assertInvariant({ carol: 1200 });
 });
 
 // 27

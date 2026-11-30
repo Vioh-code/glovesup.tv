@@ -1,7 +1,7 @@
 # GlovesUP V1 State Flows
 
 Doc: 03-state-flows. Related: 01-feature-spec, 02-data-model (status enums), 04-permissions-matrix.
-Last updated: Nov 25, 2026 (worker slice). Owner: Matt.
+Last updated: Nov 30, 2026 (slice 2d, ELO). Owner: Matt.
 
 ## Conventions (read first)
 - `†` marks a detail inferred and not yet confirmed. Everything without `†` is decided.
@@ -56,8 +56,8 @@ stateDiagram-v2
 ```
 - Status names: `awaiting_panel` (fewer than 3 judges hold a seat; a seat is an accepted or scored assignment), `submissions_open` (panel complete), `judging` (panel complete and both videos in). The `accepted` status is never stored; accept moves a call out straight to `awaiting_panel` (slice 2c-1).
 - Every status move (judge accept or decline, video submit or cancel) runs in one transaction holding the battle row lock, so the last judge accept and the last video cannot race.
-- Finalize (slice 2c-2) runs in the transaction of the third judgment: each slot gets the majority of its 3 picks, the battle gets the slot result (team battles: 2 of 3 pairings), status `finalized`, `finalized_at`, and `reasons_public_at` on every judgment. Never on fewer than 3 picks: a 1-1 split waits for the third judge, and a battle with no replacement becomes stuck (F-H6). A judgment already submitted always counts, even if the judge is later revoked or banned. ELO does not move until slice 2d, which adds its ledger rows inside finalize, in the same transaction (Matt, Nov 25, 2026).
-- A forfeit can be called at any point before the result is final. On ELO battles it counts as a loss. The worker forfeits a side that missed the due date (worker slice); the Forfeit button (F-C6, S-B6) comes in a later slice. Slice 2d adds ledger rows (reason `forfeit`) at the "Slice 2d hook" in `closeSubmissions()` in `lib/worker.js`; a void adds none.
+- Finalize (slice 2c-2) runs in the transaction of the third judgment: each slot gets the majority of its 3 picks, the battle gets the slot result (team battles: 2 of 3 pairings), status `finalized`, `finalized_at`, and `reasons_public_at` on every judgment. Never on fewer than 3 picks: a 1-1 split waits for the third judge, and a battle with no replacement becomes stuck (F-H6). A judgment already submitted always counts, even if the judge is later revoked or banned. On an ELO battle finalize also moves both ratings in the same transaction (slice 2d, `applyResult()` in `lib/elo.js`): two ledger rows with reason `result`, from the ratings at that moment. Just for fun moves nothing.
+- A forfeit can be called at any point before the result is final. On ELO battles it counts as a loss. The worker forfeits a side that missed the due date (worker slice); the Forfeit button (F-C6, S-B6) comes in a later slice. On an ELO battle the forfeit moves both ratings in the same transaction (slice 2d): two ledger rows with reason `forfeit`, normal formula, the side that forfeited loses. A void adds none. A battle never moves a rating twice (unique index; a second attempt rolls the whole transaction back).
 - Stuck (F-H6): there is no `stuck` status yet. A battle is stuck when it is in play and its official panel is short, or a judge is past `respond_by` or `score_due_at` with nobody free to replace them. The worker logs them once a day (12:00 UTC). They recover by themselves when a judge becomes free. The status and S-S10 come with F-H6.
 - A reversed appeal does not move the battle backward. It adds ELO ledger rows for this battle only. Later battles are not changed.
 - Reversal needs two different admins (see section 5).
@@ -127,4 +127,4 @@ A deletion request ends with the account anonymized as Hung Up and a logged conf
   3. Once a day, re-check saved videos for battles that are not yet over (live submissions on battles in `awaiting_panel`, `submissions_open` or `judging`): each video 24 hours after its last check (or its submit), at most 20 per minute, one at a time; 3 unreachable answers in a row end that run's checks. A dead answer sets the submission to `dead_link` and the gravestone shows; a later live answer sets it back to `submitted`. Unreachable changes nothing. Saved titles and thumbnails never change. Judge review videos are not rechecked (Matt, Nov 25, 2026).
   4. Private, deleted and embedding-disabled videos all count as dead.
 - **Email.** Gmail, once the site is ready (F-H7). Provider details and templates to be settled then.
-- **ELO testing.** Save test cases for after the workflow runs end to end.
+- **ELO (slice 2d, Matt, Nov 30, 2026).** The formula and test cases are in `lib/elo.js` and `test/elo-rules.test.js`. Accept rechecks the 400 band under the battle row lock. Two battles for the same player finishing at once wait on that player's row lock and both count.
