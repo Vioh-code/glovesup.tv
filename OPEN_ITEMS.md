@@ -34,15 +34,14 @@ All 46 screens are drawn in the wireframe package (index.html and pages/). The w
 - Per-user time zone setting on the profile page (later slice). Dates show in the browser's time zone until then.
 
 ## Open after the Nov 17, 2026 cutover
-- Delete the stale `/home/matt/glovesup.tv` on the Linode (first-attempt copy with local package edits). Only when Matt says so.
+- The base unit `/etc/systemd/system/glovesup.service` still names `/home/matt/glovesup.tv` (deleted Dec 2, 2026; the service runs from `/home/glovesup/glovesup.tv`). `override.conf` replaces those lines, so it is harmless. Fix the base unit at a later cleanup (a Linode change: stop and wait for Matt).
 - Nginx uses `proxy_pass http://localhost:3000` and the app binds 127.0.0.1. Works today (health returns 200). If 502s appear, change it to `http://127.0.0.1:3000`.
-- Confirm main blocks direct pushes (the PR page shows a rule with 0 required approvals).
 - `npm audit` shows 9 findings (4 moderate, 3 high, 2 critical) on the dev box. Review in the Dec 7 monthly update session.
 - Optional deploy.yml hardening: add `permissions: contents: read` and a test job gate. Tests run on the dev box only; the Action has no gate.
 - Worker cron: set up on the Linode Nov 30, 2026 (see the worker slice section): cron as `glovesup`, `flock -n`, absolute paths, output appended to `/var/log/glovesup/worker.log`, logrotate daily, 14 kept.
 - DB roles: split an owner role (runs migrations, owns tables) from a least-privilege app role (runtime queries). Today the dev box uses one role, `glovesup_dev`, for the dev and test databases.
 - Dev box has no backup of `glovesup_dev` (it was wiped by a test run on Nov 24; tests now refuse any database not ending in `_test`). Take a `pg_dump -Fc` before any destructive dev step. Dev accounts gloverb and gloverc are recreated with `~/dev-seed.js` (outside the repo).
-- Old databases `glovesup` and `gloveleague` on the dev box can be dropped when Matt says so. Do not drop before then.
+- Dev box old databases: `glovesup` was dropped Dec 2, 2026 (backup `~/old-db-backups/glovesup-old.dump` on the dev box, not in the repo). `gloveleague` is kept on purpose: pg_cron lives in it, with 5 active jobs from the scrapped old app (apply_weekly_decay, sweep_no_show_deadlines, the expire/sweep batch, sweep_time_based_achievements, sweep_team_leaderboard). Dropping it needs the Postgres pg_cron config changed and Postgres restarted. Leave it until Matt says so. Backup: `~/old-db-backups/gloveleague-old.dump`.
 - Remove `dotenv` from package.json once confirmed unused (Node loads env files with `--env-file`).
 - Old archive at ~/Downloads/Glovesup arch has Privacy_Policy.md, Terms_of_Service.md, ELO_Reference.md. Review for reuse later.
 
@@ -57,6 +56,7 @@ All 46 screens are drawn in the wireframe package (index.html and pages/). The w
 - Active-session list (S-M4, `sessions` table) not built. Deferred with MFA and lockout.
 
 ## Production
+- GitHub: main is protected by a ruleset (pull request required, force pushes and deletions blocked, empty bypass list), confirmed Dec 2, 2026.
 - A test account (glovera) exists in the production database, email marked verified by hand on Nov 24, 2026. gloverb and gloverc exist only on the dev box. Delete it before launch, only when Matt says so.
 - No password reset flow yet; production test account password was reset by hand on the Linode (Nov 24).
 - Production submit pages are untested. The Nov 25 smoke test after slice 2b passed, but glovera is the only verified production account, so no accepted battle exists to open S-B5 (Submit video) or the S-B2 Battle status card. Test them once a second verified production account exists (created and verified by hand, only when Matt says so).
@@ -64,7 +64,7 @@ All 46 screens are drawn in the wireframe package (index.html and pages/). The w
 - The worker runs every minute in production since Nov 30, 2026 (16:19) and acts on real battles: call out expiry, forfeit or void at a missed due date, judge replacement, panel top-up and the daily link recheck. The forfeit and void path (S-B2 Result card) and the gravestone are untested in production.
 - ELO is live in production since Nov 30, 2026 (slice 2d), but no ELO battle exists there yet: the stake, the accept band recheck, the rating moves at finalize and forfeit, and the rating line are untested in production. Testing needs the same accounts as the judging flow (below).
 - No judge role is granted in production yet. The judge panel (S-B4 section, S-J1 Judging, the S-M1 judge request item, the ELO bar for judges) and the judging flow from slice 2c-2 (S-J2 pick and reason, recusal, finalize, the outcome card, the S-M1 "Judge this battle" item) are untested in production. Testing it needs a verified judge account and a second verified player account, created and verified by hand, only when Matt says so.
-- The Linode has 20 pending OS updates (3 security) and needs a reboot. Do both in the Dec 7, 2026 monthly update session.
+- The Linode has 20 pending OS updates (3 security) and shows "System restart required" (Dec 2, 2026). Do the updates and the reboot in the Dec 7, 2026 monthly update session, then confirm the worker cron still fires (a new heartbeat in `/var/log/glovesup/worker.log`).
 - The production DOB_ENC_KEY is stored in Matt's password manager. Losing it loses every stored DOB.
 
 ## Slice 2a (call outs): done, live Nov 24, 2026 (PR #7)
