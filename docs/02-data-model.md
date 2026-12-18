@@ -1,7 +1,7 @@
 # GlovesUP V1 Data Model
 
 Doc: 02-data-model. Related: 01-feature-spec (F- IDs), 03-state-flows (timers and statuses), 04-permissions-matrix.
-Last updated: Nov 30, 2026 (slice 2d, ELO). Owner: Matt.
+Last updated: Dec 18, 2026 (forfeit button). Owner: Matt.
 
 ## Conventions (read first)
 - `†` marks a detail inferred and not yet confirmed. Everything without `†` is decided.
@@ -140,10 +140,10 @@ Every battle has one or more slots. A 1v1 has one slot. A team battle has three,
 | submission_days | integer | 3, 5, or 7, chosen by the creator from a dropdown |
 | created_at, updated_at | timestamp | updated_at changes on every edit; accept checks it so the opponent accepts the terms they saw |
 | expires_at | timestamp | Creation plus 72 hours. Editing does not move it |
-| accepted_at, submissions_due_at, judging_due_at, finalized_at | timestamp | Due dates computed from acceptance and from the second submission. A day is a fixed 24 hours (no daylight saving shift). finalized_at is when the result became final: the third judgment, or the due date on a forfeit or void (worker slice) |
-| result | enum | challenger, opponent, or void. Set at finalize (CHECK: a finalized battle has result and finalized_at), and on a forfeit (the side that submitted) or a void (void) |
+| accepted_at, submissions_due_at, judging_due_at, finalized_at | timestamp | Due dates computed from acceptance and from the second submission. A day is a fixed 24 hours (no daylight saving shift). finalized_at is when the result became final: the third judgment, the due date on a missed-due-date forfeit or a void (worker slice), or the moment of the click on an explicit forfeit |
+| result | enum | challenger, opponent, or void. Set at finalize (CHECK: a finalized battle has result and finalized_at), and on a forfeit (the side that did not forfeit) or a void (void) |
 | forfeited_by | uuid | User or team that forfeited, or null. Set exactly when status is forfeited (CHECK battles_forfeit, with forfeit_reason, a challenger or opponent result and finalized_at) |
-| forfeit_reason | enum | explicit or missed_deadline. The worker sets missed_deadline; the explicit Forfeit button (F-C6) comes in a later slice |
+| forfeit_reason | enum | explicit or missed_deadline. The worker sets missed_deadline; the Forfeit button (F-C6, S-B6) sets explicit. Both write through `applyForfeit()` in `lib/forfeit.js` |
 
 A missed due date (worker slice): one side in, the other side forfeits (status forfeited); neither in, the battle is voided (status voided, result void; CHECK battles_voided). The slot result matches.
 
@@ -189,7 +189,7 @@ One row per judge per slot. A 1v1 has one row per judge; a team battle has three
 | pick | enum | challenger or opponent. Required. Judges never pick void |
 | reason_text | text | Typed reason, stored trimmed, 1 to 2,000 characters. At least one of reason_text or reason_video_url is required (CHECK) |
 | reason_video_url, reason_video_id | text | YouTube link to the judge's review video (canonical watch url) and its id. Both or neither (CHECK). Same format and oEmbed checks as battle videos. No title or thumbnail snapshot |
-| submitted_at, reasons_public_at | timestamp | reasons_public_at is set on every judgment of the battle at finalize (once all judging is complete) |
+| submitted_at, reasons_public_at | timestamp | reasons_public_at is set on every judgment of the battle at finalize (once all judging is complete). It stays null when a player forfeits during judging |
 
 Unique (assignment_id, slot_id). Kept for history (no cascade). An assignment becomes `scored` when its judgment is saved. A seat on the panel is an `accepted` or `scored` assignment (slice 2c-2).
 
@@ -210,7 +210,7 @@ Append-only: a trigger refuses UPDATE and DELETE (slice 2d, migration `180057600
 | battle_id | uuid | Null exactly on `adjustment` rows (CHECK). Battles with ledger rows cannot be deleted (RESTRICT) |
 | rating_before, rating_after, delta, k_factor | integer | K is 32. CHECK delta = rating_after − rating_before |
 | reason | text | result, forfeit, appeal_reversal, adjustment (CHECK). Finalize writes `result`; a forfeit writes `forfeit` on both rows |
-| created_at, created_by | timestamp, uuid | created_at defaults to the clock time (`clock_timestamp()`), read after the row locks, so rows for one subject are in order. created_by is null for system rows (finalize, the worker) |
+| created_at, created_by | timestamp, uuid | created_at defaults to the clock time (`clock_timestamp()`), read after the row locks, so rows for one subject are in order. created_by is null for system rows (finalize, the worker) and for an explicit forfeit, where `battles.forfeited_by` names the player |
 
 One `result` or `forfeit` row per battle and subject (partial unique index `elo_ledger_one_result`), so a battle can never move a rating twice; reversal and adjustment rows are not limited by it. There are no opening rows: a subject's first row starts from 1000.
 

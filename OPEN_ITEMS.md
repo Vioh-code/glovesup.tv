@@ -12,7 +12,11 @@ All 46 screens are drawn in the wireframe package (index.html and pages/). The w
 - Leaderboards: Teams tab not drawn (same table as players).
 - Team battles: S-J2 and the battle outcome show one pairing. Build repeats it per pairing.
 
+## Blockers for public leaderboards
+- **Forfeit farming (ELO collusion).** Two friends can accept ELO call outs between themselves and forfeit them at once, with no videos and no judges. From 1000 and 1000, 30 forfeits in a row give 1201 and 799. The 400 band is checked only at accept, so 50 call outs accepted in advance and then forfeited give 1246 and 754. The missed-due-date path already allows the same thing, just slower (one side submits, the other lets 3 to 7 days run out). No code against it yet (Matt, Dec 18, 2026). Decide on a rule before leaderboards (F-F1, S-P2) go public. Related: the open call out limit between two players, below.
+
 ## Decisions still open
+- Do forfeits count? Stats, leaderboards and the battle log (01, section 6) count finalized battles only, but a forfeit moves ratings and is "a loss", so a rating can move with no win, loss or log entry to show for it. Decide in those slices (F-F1, F-F2, F-C8), and whether a forfeit is a "completed battle" for popular vote.
 - Limit open call outs between the same two players? More than one is allowed today; the docs do not say. Raised again for ELO in slice 2d (stacking rated battles between one pair); left open, not built (Matt, Nov 30).
 - Cap or rate limit on call outs one member can send (spam risk). Not in the docs.
 - What a ban, suspension or deletion does to that member's open call outs and battles (moderation slice, F-G2). Decided for results (slice 2d, Matt, Nov 30): a rated battle's result still moves both ratings, and ledger rows are never changed. Today a call out from a member banned after sending can still be accepted, and edit does not recheck the opponent's status or verification (only the band), so a creator can still edit, even to ELO, against an opponent banned after it was sent.
@@ -124,7 +128,6 @@ Migration `1799712000000_worker` ran on the Linode before the merge, after a bac
 
 Built: `scripts/worker.js` and `lib/worker.js` (the one-minute worker, sweeping the due columns; no `scheduled_jobs` table), call out expiry, forfeit or void at a missed due date (F-C1, F-C3, F-C6 part), judge replacement after 48 hours and 5 days, panel top-up, the daily oEmbed recheck (`dead_link` and back), the gravestone on S-B5, S-B2 and S-J2, the S-B2 Result card for forfeits and voids, the S-J1 "Time ran out" message, `npm run worker:dev`. Migration `1799712000000_worker` (`judge_assignments.replaced_at`, the replaced_reason, forfeit and void checks, four partial indexes). Known gaps left:
 - Production: the worker acts on real battles from now on. The judging flow and the forfeit and void path are still untested in production (see Production). ELO call outs are allowed in production since slice 2d went live (Nov 30, 2026).
-- The explicit Forfeit button (F-C6, S-B6) comes in a later slice (after 2d, since it states the ELO loss).
 - Team battles: the due-date close logs an error for a team battle and leaves it (teams slice); replacement, top-up and the stuck report skip team battles.
 - No `stuck` status: stuck battles are a daily log line (12:00 UTC) until F-H6. If the 12:00 or a minute-0 run is skipped (flock), that day's report or that hour's heartbeat is missed.
 - A battle that stays stuck is looked at again every minute. Each handler takes at most 100 battles per run, so with over 100 stuck battles newer ones would wait. Not a concern at today's size.
@@ -139,7 +142,16 @@ Built: `lib/elo.js` (the formula, K = 32, zero-sum whole numbers; `stakes()`; `a
 - Reversals and manual adjustments: no table, route or screen (F-H6, S-S10). The reversal math is † (Decisions still open).
 - Rating changes write no audit log rows (F-H3).
 - S-B3 My battles, the dashboard, profiles, the battle log and leaderboards show no rating changes yet (their slices). The dashboard "Your rating" card already shows the current rating.
-- The explicit Forfeit button (S-B6) can state the ELO loss with `stakes()` when it is built.
 - The accept band check reads both ratings without locking them; a result landing at the same moment counts as after the accept.
 - The ledger's trigger blocks UPDATE and DELETE, not TRUNCATE or a table owner dropping the trigger. The DB role split (Open after the Nov 17 cutover) would close that.
 - Production: no ELO battles exist yet, so the ELO flow (stake, accept band recheck, rating moves at finalize and forfeit, the rating line) is untested there (see Production).
+
+## Forfeit button: built Dec 18, 2026, not merged yet
+Built: the Forfeit link on the battle page (S-B2, Your actions), S-B6 the confirm page, `POST /callouts/:id/forfeit` (F-C6, 1v1). The result write moved from the worker to `applyForfeit()` in `lib/forfeit.js`, used by both; the button's rules are in `lib/explicit-forfeit.js`. No migration, no Linode steps. Forfeited and voided battles no longer show due dates, Submit video or the judge panel. Known gaps left:
+- A forfeit cannot be undone: there is no reversal yet (F-H6).
+- The opponent gets no notice (F-H7). They see it on the battle page and the Past tab.
+- A forfeit writes no audit log row (F-H3).
+- A judge who had already submitted when a player forfeits still reads "Reasons become public once all three judges have finished" on S-J2. They never will.
+- A finalized battle still shows a "Videos due" line in its terms, and the Battle status card on a forfeited or voided battle still says "Waiting" or "Not submitted" for a missing video.
+- Team forfeits wait for the teams slice (who may forfeit is † in 04).
+- Untested in production, like the rest of the battle flow (see Production).

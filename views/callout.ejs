@@ -5,6 +5,8 @@
       from current ratings. After a result, the viewer's own "Rating +N (old → new)" line on the Outcome
       or Result card. Battles, record and View profile on the opponent card wait for F-F2 and the profile slice. %>
 <% const open = b.status === 'proposed';
+   // Ended without a judged result: no due dates, no Submit video, no judge panel.
+   const ended = b.status === 'forfeited' || b.status === 'voided';
    const other = role === 'opponent' ? { name: b.challenger_name, elo: b.challenger_elo } : { name: b.opponent_name, elo: b.opponent_elo }; %>
   <main class="page">
     <div class="container container--sm" style="max-width:var(--content-max-width-sm)">
@@ -30,7 +32,7 @@
 <% } %>
 <% if (['judging', 'awaiting_panel'].includes(b.status) && b.judging_due_at) { %>
           <dt>Judging due</dt><dd><%- include('partials/time-left', { t: timeLeft(b.judging_due_at), due: b.judging_due_at }) %></dd>
-<% } else { %>
+<% } else if (!ended) { %>
           <dt>Videos due</dt><dd><% if (videosDue) { %><%- include('partials/time-left', { t: videosDue, due: b.submissions_due_at }) %><% } else { %><%= b.submission_days %> days after accept<% } %></dd>
 <% } %>
         </dl>
@@ -59,13 +61,13 @@
 
 <% if (videos) { %>
       <section class="card" style="margin-top:var(--space-5)" aria-labelledby="vs">
-        <div class="card__head"><h2 class="card__title card__title--sm" id="vs">Battle status</h2><a class="btn btn--primary btn--sm" href="/battles/<%= b.id %>/video"><%= videos.mine ? 'Your video' : 'Submit video' %></a></div>
+        <div class="card__head"><h2 class="card__title card__title--sm" id="vs">Battle status</h2><% if (videos.mine || !ended) { %><a class="btn btn--primary btn--sm" href="/battles/<%= b.id %>/video"><%= videos.mine ? 'Your video' : 'Submit video' %></a><% } %></div>
 <%- include('partials/video-status', { state: videos, opponent: other.name }) %>
 <%   if (videos.mine) { %><%- include('partials/video', { v: videos.mine, label: 'Your video' }) %><% } %>
       </section>
 <% } %>
 
-<% if (judges) { %>
+<% if (judges && !ended) { %>
       <section class="card" style="margin-top:var(--space-5)" aria-labelledby="panel-h">
         <%# S-B4 Judge panel, a section of the battle page (Matt, Nov 25). Layout: wireframes/pages/judge-panel.html
             Players see each judge's status only (Waiting for reply, Accepted, Judged), never a name or a pick
@@ -85,17 +87,25 @@
       </section>
 <% } %>
 
+<% if (mayForfeit) { %>
+      <section class="card" style="margin-top:var(--space-5)" aria-labelledby="act-h">
+        <div class="card__head"><h2 class="card__title card__title--sm" id="act-h">Your actions</h2></div>
+        <a class="btn btn--ghost" href="/callouts/<%= b.id %>/forfeit">Forfeit</a>
+        <p class="hint">A forfeit is a loss. You confirm on the next page.</p>
+      </section>
+<% } %>
+
 <% if (outcome) { %>
 <%- include('partials/outcome', { o: outcome, change: myChange }) %>
 <% } %>
-<%# Missed due date (worker slice, Matt, Nov 25): who missed it and who wins, or void. %>
-<% if (b.status === 'forfeited' || b.status === 'voided') {
-     const missed = b.forfeited_by === b.challenger_user_id ? b.challenger_name : b.opponent_name;
+<%# Forfeit (F-C6): who used the button or missed the due date, and who wins; or void. %>
+<% if (ended) {
+     const loser = b.forfeited_by === b.challenger_user_id ? b.challenger_name : b.opponent_name;
      const winner = b.result === 'challenger' ? b.challenger_name : b.opponent_name; %>
       <section class="card" style="margin-top:var(--space-5)" aria-labelledby="result-h">
         <div class="card__head"><h2 class="card__title card__title--sm" id="result-h">Result</h2><span class="pill"><%= labels.status[b.status] %></span></div>
 <%   if (b.status === 'forfeited') { %>
-        <p class="text-secondary"><%= missed %> missed the due date. <%= winner %> wins by forfeit.</p>
+        <p class="text-secondary"><%= loser %> <%= b.forfeit_reason === 'explicit' ? 'forfeited' : 'missed the due date' %>. <%= winner %> wins by forfeit.</p>
 <%     if (myChange) { %><%- include('partials/rating-change', { c: myChange }) %><% } %>
 <%   } else { %>
         <p class="text-secondary">Neither video came in. The battle is void.</p>

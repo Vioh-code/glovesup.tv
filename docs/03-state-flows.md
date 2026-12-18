@@ -1,7 +1,7 @@
 # GlovesUP V1 State Flows
 
 Doc: 03-state-flows. Related: 01-feature-spec, 02-data-model (status enums), 04-permissions-matrix.
-Last updated: Nov 30, 2026 (slice 2d, ELO). Owner: Matt.
+Last updated: Dec 18, 2026 (forfeit button). Owner: Matt.
 
 ## Conventions (read first)
 - `†` marks a detail inferred and not yet confirmed. Everything without `†` is decided.
@@ -46,8 +46,9 @@ stateDiagram-v2
   SubmissionsOpen --> Judging: both videos in and 3 judges accepted
   Judging --> AwaitingPanel: a judge recuses, replacement drawn
   Judging --> Finalized: all 3 judges submitted, majority result set, reasons public (ELO ledger from slice 2d)
-  AwaitingPanel --> Forfeited: one side missed the due date
+  AwaitingPanel --> Forfeited: a side forfeits or misses the due date
   SubmissionsOpen --> Forfeited: a side forfeits or misses the due date
+  Judging --> Forfeited: a side forfeits
   AwaitingPanel --> Voided: neither side submitted by the due date
   SubmissionsOpen --> Voided: neither side submitted
   Judging --> AwaitingPanel: a judge past score_due_at is replaced
@@ -57,7 +58,7 @@ stateDiagram-v2
 - Status names: `awaiting_panel` (fewer than 3 judges hold a seat; a seat is an accepted or scored assignment), `submissions_open` (panel complete), `judging` (panel complete and both videos in). The `accepted` status is never stored; accept moves a call out straight to `awaiting_panel` (slice 2c-1).
 - Every status move (judge accept or decline, video submit or cancel) runs in one transaction holding the battle row lock, so the last judge accept and the last video cannot race.
 - Finalize (slice 2c-2) runs in the transaction of the third judgment: each slot gets the majority of its 3 picks, the battle gets the slot result (team battles: 2 of 3 pairings), status `finalized`, `finalized_at`, and `reasons_public_at` on every judgment. Never on fewer than 3 picks: a 1-1 split waits for the third judge, and a battle with no replacement becomes stuck (F-H6). A judgment already submitted always counts, even if the judge is later revoked or banned. On an ELO battle finalize also moves both ratings in the same transaction (slice 2d, `applyResult()` in `lib/elo.js`): two ledger rows with reason `result`, from the ratings at that moment. Just for fun moves nothing.
-- A forfeit can be called at any point before the result is final. On ELO battles it counts as a loss. The worker forfeits a side that missed the due date (worker slice); the Forfeit button (F-C6, S-B6) comes in a later slice. On an ELO battle the forfeit moves both ratings in the same transaction (slice 2d): two ledger rows with reason `forfeit`, normal formula, the side that forfeited loses. A void adds none. A battle never moves a rating twice (unique index; a second attempt rolls the whole transaction back).
+- A forfeit can be called at any point before the result is final. On ELO battles it counts as a loss. The worker forfeits a side that missed the due date (worker slice). The Forfeit button (F-C6, S-B6; Matt, Dec 18, 2026) works for either player in `awaiting_panel`, `submissions_open` and `judging`, with reason `explicit` and `finalized_at` at the click. One exception: once the due date has passed with a video missing, it is refused and the worker decides the battle, so a click never turns a void into a loss. With both videos in, a past due date does not matter. Picks already submitted stay stored, private and unused. Both paths write through `applyForfeit()` (`lib/forfeit.js`) under the battle row lock, then the slot row, then both users rows, so a forfeit, the worker and the final pick cannot both land. On an ELO battle the forfeit moves both ratings in the same transaction (slice 2d): two ledger rows with reason `forfeit`, normal formula, the side that forfeited loses. A void adds none. A battle never moves a rating twice (unique index; a second attempt rolls the whole transaction back).
 - Stuck (F-H6): there is no `stuck` status yet. A battle is stuck when it is in play and its official panel is short, or a judge is past `respond_by` or `score_due_at` with nobody free to replace them. The worker logs them once a day (12:00 UTC). They recover by themselves when a judge becomes free. The status and S-S10 come with F-H6.
 - A reversed appeal does not move the battle backward. It adds ELO ledger rows for this battle only. Later battles are not changed.
 - Reversal needs two different admins (see section 5).
