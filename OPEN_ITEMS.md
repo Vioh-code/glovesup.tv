@@ -159,12 +159,15 @@ Built: the Forfeit link on the battle page (S-B2, Your actions), S-B6 the confir
 - `lib/submissions.js` still defines its own copy of `LIVE` (same value). `lib/panel.js` is the single source, used by `lib/worker.js` and `lib/forfeit.js`. Consolidate later.
 - Untested in production, like the rest of the battle flow (see Production).
 
-## Player profile and battle history (S-P3, F-F2): built Dec 18, 2026, not merged yet
+## Player profile and battle history (S-P3, F-F2): built, merged and deployed Dec 18, 2026 (PR #23)
 Built: `/players/:username` (public, read-only), `lib/profiles.js`, `routes/profiles.js`, the My profile link on the dashboard. No migration, no Linode steps.
 - **The current rating comes from `users.elo_rating`, not from the ledger.** The dashboard, the stakes, the 400 band and `applyResult()` all read that column, so every page shows the same number, and it covers members with no ledger rows (1000). `applyResult()` writes it in the same transaction as the ledger rows, so the two can only differ after a manual database edit. `test/profile.test.js` checks that they agree. Rating changes in the battle history are the stored ledger values. Whatever adds reversal or adjustment rows (F-H6) must update the column too.
+Prod check (Matt, Dec 18, 2026): `/players/glovera` gives 200 (empty state) and an unknown username gives 404 on the Linode. No real battle has been seen on a prod profile yet; check the first prod ELO battle against its profile page.
 Known gaps left:
-- Only the owner gets links from the battle history to battles; the public battle page (S-P7) adds them for everyone. The site-wide battle log (S-P6) is not built, and its visitor nav link still shows the 404 page.
+- Only the owner gets links from the battle history to battles; the public battle page (S-P7) adds them for everyone.
+- The visitor top-nav "Battle log" link still gives 404 until the public battle log (S-P6, F-C8) is built.
 - The battle page (S-B2) has no View profile link: left out on purpose while the stake report (slice 2d section) is open.
+- If the stake display mismatch (slice 2d section) recurs, compare the reported stake with the stored delta shown in the profile battle history.
 - Not built: avatar, bio, social links, team, Call out (S-B1 cannot prefill an opponent), Block, Report, battles judged.
 - Ratings are public from this slice on, so farmed ratings (Blockers for public leaderboards) show on profiles before leaderboards exist. Forfeits are labelled.
 - A missed-due-date forfeit is dated at its due time, but the rating moves when the worker runs, up to a minute later. Two results that close together can list in a different order from the rating chain; each row's own change is right.
