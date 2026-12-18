@@ -1,4 +1,5 @@
 // F-C1, F-C2: S-B1 Create call out, S-B2 Call out detail, S-B3 My battles.
+// F-C6: S-B6 Forfeit (the two players only; the rules are in lib/explicit-forfeit).
 // Permission rules are enforced here, never only in the views:
 // - logged in (requireLogin), and a verified email to send, edit or accept;
 // - only the two participants can see a call out; strangers get 404;
@@ -26,6 +27,7 @@ const subs = require('../lib/submissions');
 const { can } = require('../lib/permissions');
 const panel = require('../lib/panel');
 const judging = require('../lib/judging');
+const explicitForfeit = require('../lib/explicit-forfeit');
 
 const VERSION_RE = /^\d{1,20}$/;
 
@@ -59,6 +61,11 @@ const ALREADY = {
   finalized: 'It has already finished.',
   forfeited: 'It has already finished.',
   voided: 'It has already finished.',
+};
+// Why a battle cannot be forfeited (S-B6), by explicitForfeit.whyNot key and status.
+const cannotForfeit = (why, status) => {
+  if (why === 'pastDue') return 'The due date has passed. The result comes in shortly.';
+  return ALREADY[status] || 'It has not been accepted yet.';
 };
 const already = (status) => ALREADY[status] || 'It has already been accepted.';
 // Finding the call out already where an action leaves it means this viewer's
@@ -228,7 +235,9 @@ function calloutRoutes() {
     // proposed or in play, and their own ledger row once there is a result.
     let stake = null;
     let myChange = null;
+    let mayForfeit = false;
     try {
+      mayForfeit = (await explicitForfeit.whyNot(b)) === null;
       if (b.scoring === 'elo') {
         const mineIsChallenger = b.challenger_user_id === req.viewer.id;
         if (b.status === 'proposed' || panel.IN_PLAY.includes(b.status)) {
@@ -250,6 +259,7 @@ function calloutRoutes() {
       outcome,
       stake,
       myChange,
+      mayForfeit,
       panelSize: panel.PANEL_SIZE,
       timeLeft,
       labels,
@@ -400,6 +410,42 @@ function calloutRoutes() {
 
   router.post('/callouts/:id/decline', requireLogin, participantOnly, onlyRole('opponent'), close('decline', 'opponent_user_id', 'declined'));
   router.post('/callouts/:id/cancel', requireLogin, participantOnly, onlyRole('creator'), close('cancel', 'created_by', 'cancelled'));
+
+  // --- S-B6 Forfeit (F-C6): a confirm page, then the POST. Never one click. ---
+
+  router.get('/callouts/:id/forfeit', requireLogin, participantOnly, async (req, res, next) => {
+    try {
+      const b = req.callout;
+      const why = await explicitForfeit.whyNot(b);
+      if (why) {
+        return fail(res, 409, 'Cannot forfeit', `This battle can't be forfeited. ${cannotForfeit(why, b.status)}`, `/callouts/${b.id}`);
+      }
+      const challenger = b.challenger_user_id === req.viewer.id;
+      const [mine, theirs] = challenger ? [b.challenger_elo, b.opponent_elo] : [b.opponent_elo, b.challenger_elo];
+      return res.render('forfeit', {
+        labels,
+        b,
+        me: req.viewer.username,
+        opponent: challenger ? b.opponent_name : b.challenger_name,
+        loss: b.scoring === 'elo' ? Math.abs(elo.stakes(mine, theirs).loss) : null,
+      });
+    } catch (err) {
+      return next(err);
+    }
+  });
+
+  router.post('/callouts/:id/forfeit', requireLogin, participantOnly, async (req, res, next) => {
+    try {
+      const { id } = req.callout;
+      const out = await explicitForfeit.forfeit(id, req.viewer.id);
+      if (out === 'notFound') return notFoundPage(req, res);
+      if (out === 'done' || out === 'same') return res.redirect(303, `/callouts/${id}`);
+      const now = await loadCallout(id);
+      return fail(res, 409, 'Not forfeited', `You did not forfeit this battle. ${cannotForfeit(out, now.status)}`, `/callouts/${id}`);
+    } catch (err) {
+      return next(err);
+    }
+  });
 
   // --- S-B3 My battles ---
 
