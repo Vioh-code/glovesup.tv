@@ -36,13 +36,12 @@ All 46 screens are drawn in the wireframe package (index.html and pages/). The w
 ## Open after the Nov 17, 2026 cutover
 - The base unit `/etc/systemd/system/glovesup.service` still names `/home/matt/glovesup.tv` (deleted Dec 2, 2026; the service runs from `/home/glovesup/glovesup.tv`). `override.conf` replaces those lines, so it is harmless. Fix the base unit at a later cleanup (a Linode change: stop and wait for Matt).
 - Nginx uses `proxy_pass http://localhost:3000` and the app binds 127.0.0.1. Works today (health returns 200). If 502s appear, change it to `http://127.0.0.1:3000`.
-- `npm audit` shows 9 findings (4 moderate, 3 high, 2 critical) on the dev box. Review in the Dec 7 monthly update session.
+- `npm audit`: 5 findings left (3 moderate, 1 high, 1 critical) after the December 2026 update session (was 10). `tar`, `@mapbox/node-pre-gyp`, `rimraf` and one `glob` come from bcrypt 5 and need bcrypt 6, a major bump: do it in its own PR (password hashing). `minimatch` and the other `glob` come from node-pg-migrate 9.0.0: 9.0.1 moves to glob 14, a new major; review it next monthly session.
 - Optional deploy.yml hardening: add `permissions: contents: read` and a test job gate. Tests run on the dev box only; the Action has no gate.
 - Worker cron: set up on the Linode Nov 30, 2026 (see the worker slice section): cron as `glovesup`, `flock -n`, absolute paths, output appended to `/var/log/glovesup/worker.log`, logrotate daily, 14 kept.
 - DB roles: split an owner role (runs migrations, owns tables) from a least-privilege app role (runtime queries). Today the dev box uses one role, `glovesup_dev`, for the dev and test databases.
 - Dev box has no backup of `glovesup_dev` (it was wiped by a test run on Nov 24; tests now refuse any database not ending in `_test`). Take a `pg_dump -Fc` before any destructive dev step. Dev accounts gloverb and gloverc are recreated with `~/dev-seed.js` (outside the repo).
 - Dev box old databases: `glovesup` was dropped Dec 2, 2026 (backup `~/old-db-backups/glovesup-old.dump` on the dev box, not in the repo). `gloveleague` is kept on purpose: pg_cron lives in it, with 5 active jobs from the scrapped old app (apply_weekly_decay, sweep_no_show_deadlines, the expire/sweep batch, sweep_time_based_achievements, sweep_team_leaderboard). Dropping it needs the Postgres pg_cron config changed and Postgres restarted. Leave it until Matt says so. Backup: `~/old-db-backups/gloveleague-old.dump`.
-- Remove `dotenv` from package.json once confirmed unused (Node loads env files with `--env-file`).
 - Old archive at ~/Downloads/Glovesup arch has Privacy_Policy.md, Terms_of_Service.md, ELO_Reference.md. Review for reuse later.
 
 ## Slice 1a (register and log in), Nov 17, 2026
