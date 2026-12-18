@@ -142,16 +142,19 @@ Built: `lib/elo.js` (the formula, K = 32, zero-sum whole numbers; `stakes()`; `a
 - Reversals and manual adjustments: no table, route or screen (F-H6, S-S10). The reversal math is † (Decisions still open).
 - Rating changes write no audit log rows (F-H3).
 - S-B3 My battles, the dashboard, profiles, the battle log and leaderboards show no rating changes yet (their slices). The dashboard "Your rating" card already shows the current rating.
+- Rating at stake asymmetry (reported by Matt, Dec 18, 2026; open, not reproduced): at 1016 vs 984 the battle page was seen showing +15/−17 to the higher player and +17/−16 to the lower. The lower player's loss should be 15. The applied forfeit was right (−17/+17). Read-only check the same day: `stakes()` (`lib/elo.js:34`) takes the loss from `eloChange()` with the other side winning, and gives +15/−17 and +17/−15 here. For every pair of ratings from 600 to 1600 the two views mirror each other, and no pair gives +17/−16. The view (`views/callout.ejs:31`) prints the values unchanged. Next: reproduce it with both pages loaded fresh at the same ratings. `lib/elo.js` is stop-and-wait.
 - The accept band check reads both ratings without locking them; a result landing at the same moment counts as after the accept.
 - The ledger's trigger blocks UPDATE and DELETE, not TRUNCATE or a table owner dropping the trigger. The DB role split (Open after the Nov 17 cutover) would close that.
 - Production: no ELO battles exist yet, so the ELO flow (stake, accept band recheck, rating moves at finalize and forfeit, the rating line) is untested there (see Production).
 
-## Forfeit button: built Dec 18, 2026, not merged yet
+## Forfeit button (F-C6): done, live Dec 18, 2026 (PR #21)
+Merge commit baddd19. No migration. Checked in production by Matt after the deploy: service active, `/health` 200.
 Built: the Forfeit link on the battle page (S-B2, Your actions), S-B6 the confirm page, `POST /callouts/:id/forfeit` (F-C6, 1v1). The result write moved from the worker to `applyForfeit()` in `lib/forfeit.js`, used by both; the button's rules are in `lib/explicit-forfeit.js`. No migration, no Linode steps. Forfeited and voided battles no longer show due dates, Submit video or the judge panel. Known gaps left:
 - A forfeit cannot be undone: there is no reversal yet (F-H6).
 - The opponent gets no notice (F-H7). They see it on the battle page and the Past tab.
 - A forfeit writes no audit log row (F-H3).
 - A judge who had already submitted when a player forfeits still reads "Reasons become public once all three judges have finished" on S-J2. They never will.
 - A finalized battle still shows a "Videos due" line in its terms, and the Battle status card on a forfeited or voided battle still says "Waiting" or "Not submitted" for a missing video.
-- Team forfeits wait for the teams slice (who may forfeit is † in 04).
+- Team forfeits wait for the teams slice (who may forfeit is † in 04). Today a team battle gives 404 on S-B2 and S-B6, because `loadCallout()` (`lib/battles.js`) returns 1v1 battles only. Once the teams slice lets team battles through it, `participantOnly` (`routes/callouts.js`) and `whyNot()` (`lib/explicit-forfeit.js`) need a kind check: neither has one, so the Forfeit link would show and the POST would throw (500). Required until team forfeits are built: link hidden, and 409 on GET and POST. `test/forfeit.test.js` has no team test; add one then.
+- `lib/submissions.js` still defines its own copy of `LIVE` (same value). `lib/panel.js` is the single source, used by `lib/worker.js` and `lib/forfeit.js`. Consolidate later.
 - Untested in production, like the rest of the battle flow (see Production).
