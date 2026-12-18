@@ -63,6 +63,7 @@
             <span class="stat__label">Your rating</span>
             <span class="stat__value"><%= rating %></span>
             <a class="btn btn--primary btn--block" href="/callouts/new">Create a call out</a>
+            <a class="card__link" href="/players/<%= encodeURIComponent(currentUser.username) %>">My profile</a>
           </section>
         </aside>
       </div>

@@ -1,7 +1,7 @@
 # GlovesUP V1 Screen Inventory
 
 Doc: 05-screen-inventory. Related: 01-feature-spec (F- IDs), 04-permissions-matrix (who sees what). The drawn wireframes show what is done; remaining gaps are in OPEN_ITEMS.md.
-Last updated: Dec 18, 2026 (forfeit button). Owner: Matt.
+Last updated: Dec 18, 2026 (player profile). Owner: Matt.
 
 ## Conventions (read first)
 - Screen IDs use the `S-` prefix (example: `S-B1`). Feature IDs use `F-` (example: `F-B1` is Create team; `S-B1` is Create call out).
@@ -32,7 +32,7 @@ Visitors can reach all of these without logging in. Battle detail is the most im
 |---|---|---|---|
 | S-P1 | Home | Top of the leaderboard, recent finalized battles, sign-up and log-in buttons. Upcoming events stay hidden in V1 † | F-F1, F-C8 |
 | S-P2 | Leaderboards | Players tab and Teams tab, ranked by ELO, with search. Deleted accounts do not appear | F-F1 |
-| S-P3 | Player profile | Avatar, username, Glover name, ELO, stats, team, battle history, social links when public, and any field the user left visible. Members also see Report and Block buttons | F-F2, F-A4, F-A6, F-G1 |
+| S-P3 | Player profile | Avatar, username, Glover name, ELO, stats, team, battle history, social links when public, and any field the user left visible. Members also see Report and Block buttons. Built (Dec 18, 2026) at `/players/:username`: username, Glover name when set, rating, Battles, Wins, Losses and Forfeits with the ELO and Just for fun split, and the battle history, newest first, 20 per page: opponent, scoring, date, the stored rating change ("+16 1000 → 1016") and Win, Loss, "Win by forfeit" or "Loss by forfeit". Rows link to the battle page for the owner only, until S-P7. A deleted opponent shows as Hung Up, not linked. The rest waits for its slices | F-F2, F-A4, F-A6, F-G1 |
 | S-P4 | Team profile | Avatar, name, description, team ELO, roster, team battle history. Members see Apply to join. Archived teams show a read-only history | F-B1, F-B6 |
 | S-P5 | Team search | Searchable team list with ELO and member count | F-B6 |
 | S-P6 | Battle log | Finalized battles, newest first. Filters: name search, format, ELO or Just for fun, result | F-C8 |
@@ -48,7 +48,7 @@ Visitors can reach all of these without logging in. Battle detail is the most im
 ## Member and account screens (10)
 | ID | Screen | What it holds | Features |
 |---|---|---|---|
-| S-M1 | Dashboard | An action list (call outs to answer, videos due, judge requests, battles ready to judge), active battles, and recent results. Each item shows its countdown | F-C1, F-C3, F-C4, F-H7 |
+| S-M1 | Dashboard | A My profile link to S-P3 on the rating card. An action list (call outs to answer, videos due, judge requests, battles ready to judge), active battles, and recent results. Each item shows its countdown | F-C1, F-C3, F-C4, F-H7 |
 | S-M2 | Edit profile | Username (banned-word check), Glover name, avatar, bio, social links (up to 5 rows: platform dropdown plus URL) | F-A4 |
 | S-M3 | Privacy and visibility | Hide-field toggles and the social links public or private toggle. Avatar, username, Glover name and battle history show as locked on. Email and date of birth are listed as never shown | F-A4 |
 | S-M4 | Security | Change password, change email, MFA setup and recovery codes, active sessions with a sign-out-everywhere button. Staff are forced through MFA setup here | F-A2, F-A3 |

@@ -16,7 +16,7 @@ All 46 screens are drawn in the wireframe package (index.html and pages/). The w
 - **Forfeit farming (ELO collusion).** Two friends can accept ELO call outs between themselves and forfeit them at once, with no videos and no judges. From 1000 and 1000, 30 forfeits in a row give 1201 and 799. The 400 band is checked only at accept, so 50 call outs accepted in advance and then forfeited give 1246 and 754. The missed-due-date path already allows the same thing, just slower (one side submits, the other lets 3 to 7 days run out). No code against it yet (Matt, Dec 18, 2026). Decide on a rule before leaderboards (F-F1, S-P2) go public. Related: the open call out limit between two players, below.
 
 ## Decisions still open
-- Do forfeits count? Stats, leaderboards and the battle log (01, section 6) count finalized battles only, but a forfeit moves ratings and is "a loss", so a rating can move with no win, loss or log entry to show for it. Decide in those slices (F-F1, F-F2, F-C8), and whether a forfeit is a "completed battle" for popular vote.
+- Do forfeits count? Decided for player stats (F-F2, S-P3; Matt, Dec 18, 2026): yes, a loss for the side that forfeited and a win for the other, on ELO and Just for fun. Still open for leaderboards (F-F1), the public battle log (F-C8) and team stats, which count finalized battles only today, and whether a forfeit is a "completed battle" for popular vote.
 - Limit open call outs between the same two players? More than one is allowed today; the docs do not say. Raised again for ELO in slice 2d (stacking rated battles between one pair); left open, not built (Matt, Nov 30).
 - Cap or rate limit on call outs one member can send (spam risk). Not in the docs.
 - What a ban, suspension or deletion does to that member's open call outs and battles (moderation slice, F-G2). Decided for results (slice 2d, Matt, Nov 30): a rated battle's result still moves both ratings, and ledger rows are never changed. Today a call out from a member banned after sending can still be accepted, and edit does not recheck the opponent's status or verification (only the band), so a creator can still edit, even to ELO, against an opponent banned after it was sent.
@@ -158,3 +158,16 @@ Built: the Forfeit link on the battle page (S-B2, Your actions), S-B6 the confir
 - Team forfeits wait for the teams slice (who may forfeit is † in 04). Today a team battle gives 404 on S-B2 and S-B6, because `loadCallout()` (`lib/battles.js`) returns 1v1 battles only. Once the teams slice lets team battles through it, `participantOnly` (`routes/callouts.js`) and `whyNot()` (`lib/explicit-forfeit.js`) need a kind check: neither has one, so the Forfeit link would show and the POST would throw (500). Required until team forfeits are built: link hidden, and 409 on GET and POST. `test/forfeit.test.js` has no team test; add one then.
 - `lib/submissions.js` still defines its own copy of `LIVE` (same value). `lib/panel.js` is the single source, used by `lib/worker.js` and `lib/forfeit.js`. Consolidate later.
 - Untested in production, like the rest of the battle flow (see Production).
+
+## Player profile and battle history (S-P3, F-F2): built Dec 18, 2026, not merged yet
+Built: `/players/:username` (public, read-only), `lib/profiles.js`, `routes/profiles.js`, the My profile link on the dashboard. No migration, no Linode steps.
+- **The current rating comes from `users.elo_rating`, not from the ledger.** The dashboard, the stakes, the 400 band and `applyResult()` all read that column, so every page shows the same number, and it covers members with no ledger rows (1000). `applyResult()` writes it in the same transaction as the ledger rows, so the two can only differ after a manual database edit. `test/profile.test.js` checks that they agree. Rating changes in the battle history are the stored ledger values. Whatever adds reversal or adjustment rows (F-H6) must update the column too.
+Known gaps left:
+- Only the owner gets links from the battle history to battles; the public battle page (S-P7) adds them for everyone. The site-wide battle log (S-P6) is not built, and its visitor nav link still shows the 404 page.
+- The battle page (S-B2) has no View profile link: left out on purpose while the stake report (slice 2d section) is open.
+- Not built: avatar, bio, social links, team, Call out (S-B1 cannot prefill an opponent), Block, Report, battles judged.
+- Ratings are public from this slice on, so farmed ratings (Blockers for public leaderboards) show on profiles before leaderboards exist. Forfeits are labelled.
+- A missed-due-date forfeit is dated at its due time, but the rating moves when the worker runs, up to a minute later. Two results that close together can list in a different order from the rating chain; each row's own change is right.
+- Dates show no year, like every date on the site.
+- A reversed result (F-H6) will add ledger rows this page does not show. Decide there how a reversed battle reads.
+- A username change (F-A4) breaks old profile links.

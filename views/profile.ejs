@@ -1,0 +1,58 @@
+<%- include('partials/top', { title: profile.username }) %>
+  <%# S-P3 Player profile (F-F2). Layout: wireframes/pages/profile.html; pager from battle-log.html.
+      Public and read-only. Owner only: the link on each row and the empty-state link. Avatar, bio, social
+      links, team, Call out, Block and Report come with their slices. Ratings are the stored ledger values. %>
+<% const self = '/players/' + encodeURIComponent(profile.username); %>
+  <main class="page">
+    <div class="container">
+      <div class="profile-layout">
+        <aside>
+          <section class="card identity">
+            <h1 class="identity__name"><%= profile.username %></h1>
+<% if (profile.gloverName) { %>
+            <p class="identity__alias" style="margin-inline:auto">Glover name: <%= profile.gloverName %></p>
+<% } %>
+            <div class="identity__stats">
+              <div class="stat"><span class="stat__label">Rating</span><span class="stat__value"><%= profile.rating %></span></div>
+            </div>
+          </section>
+        </aside>
+
+        <div>
+          <div class="stat-row">
+            <div class="stat"><span class="stat__label">Battles</span><span class="stat__value stat__value--plain"><%= record.battles %></span></div>
+            <div class="stat"><span class="stat__label">Wins</span><span class="stat__value" style="color:var(--color-success)"><%= record.wins %></span></div>
+            <div class="stat"><span class="stat__label">Losses</span><span class="stat__value" style="color:var(--color-red)"><%= record.losses %></span></div>
+            <div class="stat"><span class="stat__label">Forfeits</span><span class="stat__value stat__value--plain"><%= record.forfeits %></span></div>
+          </div>
+          <p class="hint">ELO: <%= record.elo_wins %>&ndash;<%= record.elo_losses %> · Just for fun: <%= record.fun_wins %>&ndash;<%= record.fun_losses %>. Forfeits are included in losses.</p>
+
+          <section style="margin-top:var(--space-6)" aria-labelledby="log-h">
+            <h2 class="card__title" id="log-h" style="margin-bottom:var(--space-4)">Battle history</h2>
+<% if (!log.length) { %>
+            <p class="hint">No finished battles yet.<% if (isOwner) { %> <a href="/callouts/new">Create a call out</a><% } %></p>
+<% } %>
+<% log.forEach(function (r) { const tag = r.href ? 'a' : 'div'; %>
+            <<%= tag %> class="strip strip--versus"<% if (r.href) { %> href="<%= r.href %>"<% } %>>
+              <div>
+                <div class="strip__name<%= r.opponent_name ? '' : ' is-hung-up' %>">vs <% if (!r.opponent_name) { %>Hung Up<% } else if (r.href) { %><%= r.opponent_name %><% } else { %><a href="/players/<%= encodeURIComponent(r.opponent_name) %>"><%= r.opponent_name %></a><% } %></div>
+                <div class="strip__sub"><%= labels.scoring[r.scoring] %> · <time datetime="<%= r.finalized_at.toISOString() %>"><%= utcText(r.finalized_at) %></time></div>
+              </div>
+              <div class="strip__stats">
+<%   if (r.delta !== null) { %>
+                <span class="elo-delta elo-delta--<%= r.delta >= 0 ? 'up' : 'down' %>"><%= r.delta >= 0 ? '+' : '−' %><%= Math.abs(r.delta) %></span>
+                <span class="text-secondary"><%= r.rating_before %> &rarr; <%= r.rating_after %></span>
+<%   } %>
+                <span class="result result--<%= r.won ? 'win' : 'loss' %>"><%= r.won ? 'Win' : 'Loss' %><%= r.status === 'forfeited' ? ' by forfeit' : '' %></span>
+              </div>
+            </<%= tag %>>
+<% }) %>
+          </section>
+<% if (paging.total) { %>
+          <div class="pager"><span>Showing <%= paging.from %>&ndash;<%= paging.to %> of <%= paging.total %></span><% if (paging.pages > 1) { %><div class="pager__btns"><% if (paging.page > 1) { %><a class="btn btn--ghost btn--sm" href="<%= self %>?page=<%= paging.page - 1 %>">Previous</a><% } else { %><button class="btn btn--ghost btn--sm" type="button" disabled>Previous</button><% } %><% if (paging.page < paging.pages) { %><a class="btn btn--ghost btn--sm" href="<%= self %>?page=<%= paging.page + 1 %>">Next</a><% } else { %><button class="btn btn--ghost btn--sm" type="button" disabled>Next</button><% } %></div><% } %></div>
+<% } %>
+        </div>
+      </div>
+    </div>
+  </main>
+<%- include('partials/bottom') %>

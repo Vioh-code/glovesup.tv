@@ -1,7 +1,7 @@
 # GlovesUP Feature Spec (V1)
 
 Doc: 01-feature-spec. Related: 02-data-model, 03-state-flows, 04-permissions-matrix, 05-screen-inventory.
-Last updated: Dec 18, 2026 (forfeit button). Owner: Matt.
+Last updated: Dec 18, 2026 (player profile). Owner: Matt.
 
 ## Conventions (read first)
 - Feature IDs use the `F-` prefix (example: `F-C1`). Screen IDs use `S-` and live in 05-screen-inventory (example: `S-B1`). `F-B1` (Create team) and `S-B1` (Create call out) are different things.
@@ -196,7 +196,9 @@ V1 battles that do not affect ELO (Just for fun) use official judges or popular 
 ### User stats rules (F-F2)
 - Player: ELO, ELO record (W-L), Just for fun record (W-L), forfeits, battles judged (judges only).
 - Team: ELO, W-L, member count.
-- Only finalized battles count.
+- Player record and battle history (S-P3; Matt, Dec 18, 2026): finalized and forfeited battles count; voided ones do not. A forfeit is a loss for the side that forfeited and a win for the other, in the ELO or the Just for fun record to match the battle. Forfeits are included in losses and also shown on their own. Leaderboards, the public battle log (F-C8) and popular vote eligibility still follow their own rules.
+- Battles judged is not shown on the public profile: it would tell who is a judge.
+- Team stats: only finalized battles count until the teams slice decides on forfeits.
 
 ### Battle log rules (F-C8)
 - The public log shows finalized battles only, newest first.
