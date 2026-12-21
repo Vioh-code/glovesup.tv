@@ -77,7 +77,7 @@ Built: S-B1, S-B2, S-B3, S-M1 call out parts; F-C1, F-C2 (1v1 only). Migration 1
 - Rules not enforced yet because their tables do not exist: blocked users cannot call out the blocker (blocks), call out emails (F-H7), audit log rows for call out actions (F-H3). Judges barred from ELO call outs is enforced from slice 2c-1.
 - Expiry: the worker expires call outs every minute (worker slice). Actions still refuse a call out past `expires_at`, and page loads still mark past-due call outs expired, so a page is never a minute behind. An expired call out sorts on Past by `expires_at`.
 - S-B2 "Your opponent" card shows the rating only. Battles, record and View profile wait for user stats (F-F2) and the profile slice. The wireframe's "Accepting draws three judges at random" hint is back from slice 2c-1 (Official judges only).
-- Header nav clipped at phone width (375 px, LEADERBOARDS cut off): fixed Dec 21, 2026 (fix/phone-layout). The links wrap onto a second line at 640 px and below.
+- Header nav clipped at phone width (375 px, LEADERBOARDS cut off): fixed Dec 21, 2026 (fix/phone-layout). At 810 px and below the nav sits on its own row under the logo, and its links wrap when they do not fit. Every link fits on one line above that, for visitors, members and judges.
 
 ## Slice 2b (submit videos): done, live Nov 25, 2026 (PR #9)
 Built: S-B5, S-B2 Battle status card, S-M1 "Submit your video"; F-C3 (1v1). Migration 1797120000000_submissions ran on the Linode Nov 25 after a backup (indexes and constraints checked). Open decisions from this slice moved to "Decisions still open". Known gaps left:
