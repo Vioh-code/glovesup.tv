@@ -13,14 +13,14 @@ All 46 screens are drawn in the wireframe package (index.html and pages/). The w
 - Team battles: S-J2 and the battle outcome show one pairing. Build repeats it per pairing.
 
 ## Blockers for public leaderboards
-- None open. Forfeit farming (ELO collusion) is closed by the ELO pair guard (see that section): R1, R2 and R3, decided Dec 21, 2026, merged the same day (PR #25). Leaderboards (F-F1, S-P2) are the current slice, branch slice/leaderboards.
+- None open. Forfeit farming (ELO collusion) is closed by the ELO pair guard (see that section): R1, R2 and R3, decided Dec 21, 2026, merged the same day (PR #25). Leaderboards (F-F1, S-P2): see that section.
 
 ## Decisions still open
-- Do forfeits count? Decided for player stats (F-F2, S-P3; Matt, Dec 18, 2026): yes, a loss for the side that forfeited and a win for the other, on ELO and Just for fun. Decided for leaderboards (Matt, Dec 21, 2026; build in the leaderboards slice): a player appears with at least 1 rated judged ELO battle, so forfeit-only records do not qualify; W–L counts rated battles only. Still open for the public battle log (F-C8) and team stats, which count finalized battles only today, and whether a forfeit is a "completed battle" for popular vote.
+- Do forfeits count? Decided for player stats (F-F2, S-P3; Matt, Dec 18, 2026): yes, a loss for the side that forfeited and a win for the other, on ELO and Just for fun. Decided for leaderboards (Matt, Dec 21, 2026; built): a player appears with at least 1 rated judged ELO battle, so forfeit-only records do not qualify; W–L counts rated battles only, rated forfeits included. Still open for the public battle log (F-C8) and team stats, which count finalized battles only today, and whether a forfeit is a "completed battle" for popular vote.
 - Limit open call outs between the same two players? Decided for ELO (Matt, Dec 21, 2026): one ELO call out or battle per pair (R3, ELO pair guard). Just for fun stays unlimited; revisit only if spam shows up (see the next item).
 - Cap or rate limit on call outs one member can send (spam risk). Not in the docs.
 - What a ban, suspension or deletion does to that member's open call outs and battles (moderation slice, F-G2). Decided for results (slice 2d, Matt, Nov 30): a rated battle's result still moves both ratings, and ledger rows are never changed. Today a call out from a member banned after sending can still be accepted, and edit does not recheck the opponent's status or verification (only the band), so a creator can still edit, even to ELO, against an opponent banned after it was sent.
-- Result reversal math (F-H6) †: how the `appeal_reversal` ledger rows are computed. Option raised in slice 2d: undo the original change and apply the new result, both from the original `rating_before` pair, one row per side. Left undecided (Matt, Nov 30); only the ledger CHECK allows the reasons `appeal_reversal` and `adjustment` today. No reversal table, route or screen yet.
+- Result reversal math (F-H6) †: how the `appeal_reversal` ledger rows are computed. Option raised in slice 2d: undo the original change and apply the new result, both from the original `rating_before` pair, one row per side. Left undecided (Matt, Nov 30); only the ledger CHECK allows the reasons `appeal_reversal` and `adjustment` today. No reversal table, route or screen yet. What the leaderboard (S-P2, `lib/leaderboards.js`) relies on: a reversal must update `battles.result` (with the matching status) and `users.elo_rating`, not only add ledger rows. An unrated battle that a reversal makes rated has no `result` ledger row, so the leaderboard would not count it: decide that with F-H6.
 - Repeat Send window: a same-terms Send within 10 seconds lands on the call out already made. The window is not in the docs; confirm or change it.
 - Rate limit on Check link? S-B5 (`/battles/:id/video/check`): each Check and Submit makes one oEmbed request from the server; only the two players of an open, unlocked battle can trigger it (from slice 2b). S-J2 (`/judging/:id/check-link`): the same, for the review video; only a panel judge who may pick now can trigger it (from slice 2c-2). Not in the docs. No limit built.
 - Accept a YouTube link typed without http:// or https://? Today "youtu.be/ID" is refused with the format message. Not in the docs (from slice 2b).
@@ -51,7 +51,7 @@ All 46 screens are drawn in the wireframe package (index.html and pages/). The w
 ## Slice 1a (register and log in), Nov 17, 2026
 - Age gate uses the server's UTC calendar date as "the day of signup". In US evening hours UTC is already the next day, so someone turning 13 tomorrow (local) can pass a few hours early. Not in the docs; left as is.
 - After an under-13 refusal nothing stops the person from going back and entering a different date. Not in the docs; no retry block built.
-- Nav links to screens not built yet (Battle log, Teams, Leaderboards, Battles) show the 404 page until their slices.
+- Nav links to screens not built yet (Battle log, Teams) show the 404 page until their slices.
 - A form body over 10 kB is refused, but shows the generic "Something went wrong" page (500) instead of a 413 message.
 - After registering, the user goes to the log-in page with an "Account created" notice; there is no automatic login.
 - Banned, suspended and deleted accounts get the generic "Wrong email, username or password." message at login, so a banned user is not told why. How they learn about a ban and reach an appeal (F-G2) is undecided.
@@ -141,7 +141,7 @@ Built: `lib/elo.js` (the formula, K = 32, zero-sum whole numbers; `stakes()`; `a
 - Team ELO: `eloChange()` takes any two ratings; `applyResult()` throws for team battles until the teams slice.
 - Reversals and manual adjustments: no table, route or screen (F-H6, S-S10). The reversal math is † (Decisions still open).
 - Rating changes write no audit log rows (F-H3).
-- S-B3 My battles, the dashboard, profiles, the battle log and leaderboards show no rating changes yet (their slices). The dashboard "Your rating" card already shows the current rating.
+- S-B3 My battles, the dashboard and the battle log show no rating changes yet (their slices). The dashboard "Your rating" card already shows the current rating.
 - Rating at stake asymmetry (reported by Matt, Dec 18, 2026; open, not reproduced): at 1016 vs 984 the battle page was seen showing +15/−17 to the higher player and +17/−16 to the lower. The lower player's loss should be 15. The applied forfeit was right (−17/+17). Read-only check the same day: `stakes()` (`lib/elo.js:34`) takes the loss from `eloChange()` with the other side winning, and gives +15/−17 and +17/−15 here. For every pair of ratings from 600 to 1600 the two views mirror each other, and no pair gives +17/−16. The view (`views/callout.ejs:31`) prints the values unchanged. Next: reproduce it with both pages loaded fresh at the same ratings. `lib/elo.js` is stop-and-wait.
 - The accept band check reads both ratings without locking them; a result landing at the same moment counts as after the accept.
 - The ledger's trigger blocks UPDATE and DELETE, not TRUNCATE or a table owner dropping the trigger. The DB role split (Open after the Nov 17 cutover) would close that.
@@ -187,4 +187,13 @@ Known gaps left:
 - The accept band check still reads both ratings without locking them (slice 2d item); the R3 check at accept runs under the pair lock.
 - Edit (Save changes) now runs in `withBattle` so it can take the pair lock after the battle row lock; its UPDATE and conditions are unchanged.
 - Team battles: pair limits for team ELO are for the teams slice (`applyResult()` still throws for team battles).
-- Leaderboards (F-F1, S-P2) are not built; see "Do forfeits count?" for the rules decided so far.
+
+## Leaderboards (F-F1, S-P2): built Dec 21, 2026, branch slice/leaderboards
+Built: `/leaderboards` (public, read-only, players only), `lib/leaderboards.js`, `routes/leaderboards.js`; `pageOf()` in `lib/profiles.js` takes an optional page size. Rules are in 01-feature-spec, Leaderboard rules. No migration, no Linode steps.
+Known gaps left:
+- Teams tab and Team column: the teams slice. Avatars: with avatars on profiles.
+- Reversals (F-H6): see "Result reversal math" under Decisions still open for what this page needs from them.
+- Every page view ranks all players from the ledger. About 35 ms with 5,000 players and 40,000 battles on the dev box, no index would help; cache or store counters if it gets slow.
+- The count and the page are two queries, so a result landing between them can put one view off by a row.
+- The nav does not mark the current page (no built screen does yet; the wireframes do).
+- The top of the leaderboard on Home (S-P1) comes with the home slice.

@@ -13,6 +13,7 @@ const { submissionRoutes } = require('./routes/submissions');
 const { judgingRoutes } = require('./routes/judging');
 const dashboard = require('./routes/dashboard');
 const profiles = require('./routes/profiles');
+const leaderboards = require('./routes/leaderboards');
 
 const HOST = '127.0.0.1'; // Nginx proxies to this; never listen on all interfaces.
 
@@ -56,6 +57,7 @@ function createApp(env) {
   app.use(authRoutes(config));
   app.use(dashboard);
   app.use(profiles);
+  app.use(leaderboards);
   app.use(calloutRoutes());
   app.use(submissionRoutes());
   app.use(judgingRoutes());

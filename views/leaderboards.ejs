@@ -1,0 +1,37 @@
+<%- include('partials/top', { title: 'Leaderboards' }) %>
+  <%# S-P2 Leaderboards (F-F1). Layout: wireframes/pages/leaderboards.html, without the tabs and the Team
+      column (teams slice) and without avatars. Gold, silver and bronze are for overall ranks 1 to 3 only. %>
+<% const medal = { 1: 'var(--color-gold)', 2: 'var(--color-silver)', 3: 'var(--color-bronze)' };
+   const href = (n) => '/leaderboards?' + (q ? 'q=' + encodeURIComponent(q) + '&' : '') + 'page=' + n; %>
+  <main class="page">
+    <div class="container">
+      <div class="page-head"><div><h1>Leaderboards</h1><p class="page-head__sub">Ranked by ELO. Just for fun battles don't count.</p></div></div>
+<% if (rows.length || q) { %>
+      <form class="toolbar" method="get" action="/leaderboards" role="search">
+        <div class="toolbar__search"><label class="visually-hidden" for="q">Search</label><input class="input" id="q" name="q" type="search" placeholder="Find a player" value="<%= q %>" /></div>
+        <button class="btn btn--ghost btn--sm" type="submit">Search</button>
+      </form>
+<% } %>
+<% if (!rows.length && q) { %>
+      <p class="hint">No ranked player matches that search. <a href="/leaderboards">Show all players</a></p>
+<% } else if (!rows.length) { %>
+      <p class="hint">No ranked players yet. Players appear after their first rated judged ELO battle.</p>
+<% } else { %>
+      <section class="card card--flush" aria-label="Players">
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th class="is-num" style="width:72px">Rank</th><th>Player</th><th class="is-num">Rating</th><th class="is-num">W&ndash;L</th></tr></thead>
+            <tbody>
+<%   rows.forEach(function (r) { %>
+              <tr class="lb-row"><td class="is-num"><span style="font-family:var(--font-display);font-weight:700;font-size:var(--text-lg);color:<%= medal[r.rank] || 'var(--text-secondary)' %>"><%= r.rank %></span></td><td><a class="person" href="/players/<%= encodeURIComponent(r.username) %>" style="color:var(--text-primary)"><%= r.username %></a></td><td class="is-num num" style="color:var(--color-ember);font-weight:700"><%= r.rating %></td><td class="is-num num"><%= r.wins %>&ndash;<%= r.losses %></td></tr>
+<%   }) %>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <div class="pager"><span>Showing <%= paging.from %>&ndash;<%= paging.to %> of <%= paging.total %></span><% if (paging.pages > 1) { %><div class="pager__btns"><% if (paging.page > 1) { %><a class="btn btn--ghost btn--sm" href="<%= href(paging.page - 1) %>">Previous</a><% } else { %><button class="btn btn--ghost btn--sm" type="button" disabled>Previous</button><% } %><% if (paging.page < paging.pages) { %><a class="btn btn--ghost btn--sm" href="<%= href(paging.page + 1) %>">Next</a><% } else { %><button class="btn btn--ghost btn--sm" type="button" disabled>Next</button><% } %></div><% } %></div>
+      <p class="hint">W&ndash;L counts rated ELO battles, forfeits included.</p>
+<% } %>
+    </div>
+  </main>
+<%- include('partials/bottom') %>
