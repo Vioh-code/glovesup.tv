@@ -13,7 +13,7 @@ All 46 screens are drawn in the wireframe package (index.html and pages/). The w
 - Team battles: S-J2 and the battle outcome show one pairing. Build repeats it per pairing.
 
 ## Blockers for public leaderboards
-- None open. Forfeit farming (ELO collusion) is closed by the ELO pair guard (see that section): R1, R2 and R3, decided Dec 21, 2026. Leaderboards (F-F1, S-P2) are the next slice, branched from main only after the pair guard is merged and deployed.
+- None open. Forfeit farming (ELO collusion) is closed by the ELO pair guard (see that section): R1, R2 and R3, decided Dec 21, 2026, merged the same day (PR #25). Leaderboards (F-F1, S-P2) are the current slice, branch slice/leaderboards.
 
 ## Decisions still open
 - Do forfeits count? Decided for player stats (F-F2, S-P3; Matt, Dec 18, 2026): yes, a loss for the side that forfeited and a win for the other, on ELO and Just for fun. Decided for leaderboards (Matt, Dec 21, 2026; build in the leaderboards slice): a player appears with at least 1 rated judged ELO battle, so forfeit-only records do not qualify; W–L counts rated battles only. Still open for the public battle log (F-C8) and team stats, which count finalized battles only today, and whether a forfeit is a "completed battle" for popular vote.
@@ -175,8 +175,9 @@ Known gaps left:
 - A reversed result (F-H6) will add ledger rows this page does not show. Decide there how a reversed battle reads.
 - A username change (F-A4) breaks old profile links.
 
-## ELO pair guard (F-C5, F-C6, F-C1): built Dec 21, 2026, branch slice/elo-pair-guard
-Decided by Matt (Dec 21, 2026), constants in `lib/pair-guard.js`: R1 one rated forfeit per pair in any 30 days; R2 at most 3 rated battles per pair in any 30 days; R3 at most one ELO call out or battle per pair, proposed or in play. Over R1 or R2 the battle ends normally, moves no rating, writes no ledger rows and gets `battles.elo_unrated_reason`; it still counts in the profile record, labelled Unrated. Pages warn, never block. Migration `1801440000000_elo_pair_guard` (column, CHECK `battles_elo_unrated`, index `battles_elo_pair`). Before the merge: back up, run the migration on the Linode, check it (see the PR).
+## ELO pair guard (F-C5, F-C6, F-C1): done, merged Dec 21, 2026 (PR #25)
+Merge commit 6165caf. Migration `1801440000000_elo_pair_guard` was applied in production on Dec 21, 2026.
+Decided by Matt (Dec 21, 2026), constants in `lib/pair-guard.js`: R1 one rated forfeit per pair in any 30 days; R2 at most 3 rated battles per pair in any 30 days; R3 at most one ELO call out or battle per pair, proposed or in play. Over R1 or R2 the battle ends normally, moves no rating, writes no ledger rows and gets `battles.elo_unrated_reason`; it still counts in the profile record, labelled Unrated. Pages warn, never block. Migration `1801440000000_elo_pair_guard` (column, CHECK `battles_elo_unrated`, index `battles_elo_pair`).
 Known gaps left:
 - Several alt accounts can each farm against one player within the limits (about ±16 a month per pair from forfeits, about ±48 with judged results). Every account needs a verified email (set by hand today), which caps this. No per-player limit across opponents; revisit if it shows up.
 - Reversals (F-H6, math †): how an unrated battle reads once reversed is undecided. The CHECK lets a voided battle keep its reason; a reversal that changes the winner keeps it too. An unrated battle has no ledger rows, so there is nothing to undo; whether a reversal should then rate it is for F-H6.
