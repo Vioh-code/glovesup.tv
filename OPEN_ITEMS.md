@@ -188,7 +188,8 @@ Known gaps left:
 - Edit (Save changes) now runs in `withBattle` so it can take the pair lock after the battle row lock; its UPDATE and conditions are unchanged.
 - Team battles: pair limits for team ELO are for the teams slice (`applyResult()` still throws for team battles).
 
-## Leaderboards (F-F1, S-P2): built Dec 21, 2026, branch slice/leaderboards
+## Leaderboards (F-F1, S-P2): done, live Dec 21, 2026 (PR #26)
+Merge commit 1f53d3d. No migration. Verified in production by Matt on Dec 21, 2026.
 Built: `/leaderboards` (public, read-only, players only), `lib/leaderboards.js`, `routes/leaderboards.js`; `pageOf()` in `lib/profiles.js` takes an optional page size. Rules are in 01-feature-spec, Leaderboard rules. No migration, no Linode steps.
 Known gaps left:
 - Teams tab and Team column: the teams slice. Avatars: with avatars on profiles.
@@ -197,3 +198,4 @@ Known gaps left:
 - The count and the page are two queries, so a result landing between them can put one view off by a row.
 - The nav does not mark the current page (no built screen does yet; the wireframes do).
 - The top of the leaderboard on Home (S-P1) comes with the home slice.
+- Cosmetic: on `/leaderboards` the W–L value wraps onto two lines in very narrow windows (seen at about 250 px). Long usernames may trigger it at real phone widths. Likely fix: no-wrap on that column. Check at 360 px with a 20-character username.
