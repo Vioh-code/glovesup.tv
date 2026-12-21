@@ -1,7 +1,7 @@
 # GlovesUP V1 Data Model
 
 Doc: 02-data-model. Related: 01-feature-spec (F- IDs), 03-state-flows (timers and statuses), 04-permissions-matrix.
-Last updated: Dec 18, 2026 (forfeit button). Owner: Matt.
+Last updated: Dec 21, 2026 (ELO pair guard). Owner: Matt.
 
 ## Conventions (read first)
 - `†` marks a detail inferred and not yet confirmed. Everything without `†` is decided.
@@ -144,6 +144,7 @@ Every battle has one or more slots. A 1v1 has one slot. A team battle has three,
 | result | enum | challenger, opponent, or void. Set at finalize (CHECK: a finalized battle has result and finalized_at), and on a forfeit (the side that did not forfeit) or a void (void) |
 | forfeited_by | uuid | User or team that forfeited, or null. Set exactly when status is forfeited (CHECK battles_forfeit, with forfeit_reason, a challenger or opponent result and finalized_at) |
 | forfeit_reason | enum | explicit or missed_deadline. The worker sets missed_deadline; the Forfeit button (F-C6, S-B6) sets explicit. Both write through `applyForfeit()` in `lib/forfeit.js` |
+| elo_unrated_reason | text | Null, or why an ELO result moved no rating under the pair limits (01-feature-spec, ELO): `pair_forfeit_limit` or `pair_battle_limit`. Set by `applyResult()` (`lib/elo.js`) in the result's transaction; such a battle has no ledger rows. CHECK battles_elo_unrated: only on ELO battles that are finalized, forfeited or voided. Voided is allowed so a later void (reversal, F-H6) keeps the record (Matt, Dec 21, 2026). Index battles_elo_pair: least and greatest player id, then finalized_at, ELO 1v1 only. Migration `1801440000000_elo_pair_guard` |
 
 A missed due date (worker slice): one side in, the other side forfeits (status forfeited); neither in, the battle is voided (status voided, result void; CHECK battles_voided). The slot result matches.
 
@@ -212,7 +213,7 @@ Append-only: a trigger refuses UPDATE and DELETE (slice 2d, migration `180057600
 | reason | text | result, forfeit, appeal_reversal, adjustment (CHECK). Finalize writes `result`; a forfeit writes `forfeit` on both rows |
 | created_at, created_by | timestamp, uuid | created_at defaults to the clock time (`clock_timestamp()`), read after the row locks, so rows for one subject are in order. created_by is null for system rows (finalize, the worker) and for an explicit forfeit, where `battles.forfeited_by` names the player |
 
-One `result` or `forfeit` row per battle and subject (partial unique index `elo_ledger_one_result`), so a battle can never move a rating twice; reversal and adjustment rows are not limited by it. There are no opening rows: a subject's first row starts from 1000.
+One `result` or `forfeit` row per battle and subject (partial unique index `elo_ledger_one_result`), so a battle can never move a rating twice; reversal and adjustment rows are not limited by it. There are no opening rows: a subject's first row starts from 1000. An unrated battle (pair limits, `battles.elo_unrated_reason`) writes no rows, not zero-change rows, so the ledger holds only real rating moves.
 
 The current rating on users and teams is a cached copy of the latest ledger row (1000 with no rows), written in the same transaction as the row. Both players' rows are locked in id order before the ratings are read. A reversed appeal adds ledger rows for that battle only and does not recalculate later battles; how those rows are computed is decided with F-H6 †.
 

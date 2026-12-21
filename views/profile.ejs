@@ -1,7 +1,8 @@
 <%- include('partials/top', { title: profile.username }) %>
   <%# S-P3 Player profile (F-F2). Layout: wireframes/pages/profile.html; pager from battle-log.html.
       Public and read-only. Owner only: the link on each row and the empty-state link. Avatar, bio, social
-      links, team, Call out, Block and Report come with their slices. Ratings are the stored ledger values. %>
+      links, team, Call out, Block and Report come with their slices. Ratings are the stored ledger values.
+      An unrated ELO battle (elo_unrated_reason, slice elo-pair-guard) shows Unrated and still counts in the record. %>
 <% const self = '/players/' + encodeURIComponent(profile.username); %>
   <main class="page">
     <div class="container">
@@ -39,7 +40,9 @@
                 <div class="strip__sub"><%= labels.scoring[r.scoring] %> · <time datetime="<%= r.finalized_at.toISOString() %>"><%= utcText(r.finalized_at) %></time></div>
               </div>
               <div class="strip__stats">
-<%   if (r.delta !== null) { %>
+<%   if (r.elo_unrated_reason) { %>
+                <span class="pill">Unrated</span>
+<%   } else if (r.delta !== null) { %>
                 <span class="elo-delta elo-delta--<%= r.delta >= 0 ? 'up' : 'down' %>"><%= r.delta >= 0 ? '+' : '−' %><%= Math.abs(r.delta) %></span>
                 <span class="text-secondary"><%= r.rating_before %> &rarr; <%= r.rating_after %></span>
 <%   } %>

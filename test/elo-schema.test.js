@@ -162,6 +162,7 @@ test('a battle with ledger rows cannot be deleted; a user named in created_by ca
 
 // 17
 test('migration guard: up refuses over a finalized or forfeited ELO battle and changes nothing; down and up round-trip', async () => {
+  migrate('down'); // the elo pair guard migration sits on top
   migrate('down');
   const exists = async () => (await pool.query("SELECT to_regclass('public.elo_ledger') AS t")).rows[0].t !== null;
   assert.ok(!(await exists()));

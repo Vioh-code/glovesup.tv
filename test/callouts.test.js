@@ -618,11 +618,13 @@ test('double-clicking Send creates one call out and both clicks land on it', asy
 });
 
 test('a second identical call out sent later is a new call out', async () => {
+  // Just for fun: since the pair guard (R3) a second ELO call out to the same
+  // player is refused while the first is open; this test is about the repeat window.
   const alice = await as('Alice');
-  const first = await send(alice, 'Bob');
+  const first = await send(alice, 'Bob', { scoring: 'fun' });
   await pool.query("UPDATE battles SET created_at = created_at - interval '1 minute', expires_at = expires_at - interval '1 minute' WHERE id = $1",
     [first.location.split('/').pop()]);
-  const second = await send(alice, 'Bob');
+  const second = await send(alice, 'Bob', { scoring: 'fun' });
   assert.notEqual(second.location, first.location);
   assert.equal(await count(), 2);
 });

@@ -325,6 +325,9 @@ test('when: past due with a video missing is refused and left to the worker; pas
 
 test('result: the forfeiter loses, reason explicit, final at the click; a lone video locks; ELO moves once', async () => {
   for (const [name, result, delta] of [['Alice', 'opponent', -16], ['Bob', 'challenger', 16]]) {
+    // A clean start per round: a second rated forfeit between Alice and Bob
+    // within 30 days would be unrated (pair guard, R1).
+    await clearBattles(pool);
     await pool.query('UPDATE users SET elo_rating = 1000');
     const id = await accepted();
     await video(id, 'Alice');
@@ -463,6 +466,7 @@ test('race with the final pick, both orders: one result, one rating move', async
 
 test('race with the worker, both orders: one forfeit, one rating move', async () => {
   for (const forfeitFirst of [true, false]) {
+    await clearBattles(pool); // a clean start per round (pair guard, R1)
     const dueAt = new Date(Date.now() + 10000);
     const id = await accepted({ dueAt });
     await video(id, 'Alice');
@@ -486,6 +490,7 @@ test('race with the worker, both orders: one forfeit, one rating move', async ()
 
 test('race with the last video, both orders: the battle ends forfeited', async () => {
   for (const forfeitFirst of [true, false]) {
+    await clearBattles(pool); // a clean start per round (pair guard, R1)
     const id = await accepted();
     await video(id, 'Alice');
     const s = await slotOf(id);

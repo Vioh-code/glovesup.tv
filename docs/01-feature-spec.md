@@ -1,7 +1,7 @@
 # GlovesUP Feature Spec (V1)
 
 Doc: 01-feature-spec. Related: 02-data-model, 03-state-flows, 04-permissions-matrix, 05-screen-inventory.
-Last updated: Dec 18, 2026 (player profile). Owner: Matt.
+Last updated: Dec 21, 2026 (ELO pair guard). Owner: Matt.
 
 ## Conventions (read first)
 - Feature IDs use the `F-` prefix (example: `F-C1`). Screen IDs use `S-` and live in 05-screen-inventory (example: `S-B1`). `F-B1` (Create team) and `S-B1` (Create call out) are different things.
@@ -149,6 +149,11 @@ V1 battles that do not affect ELO (Just for fun) use official judges or popular 
 - A forfeit uses the same formula: the side that forfeited scores 0, the other 1 (Matt, Nov 30, 2026).
 - The ratings used are the ones when the result lands (finalize or forfeit), never a snapshot from accept. A player can have several battles open, so the stake shown before the result is an estimate from current ratings.
 - A ban, suspension or deletion does not stop a rated battle's result from moving both ratings, and never changes ledger rows already written (Matt, Nov 30, 2026).
+- Pair limits against rating farming (Matt, Dec 21, 2026; `lib/pair-guard.js`). Counted per pair of players in either direction, over the 30 days before the battle's result (`finalized_at`); a battle exactly 30 days earlier no longer counts. "Rated" means the battle moved ratings (it has ledger rows):
+  - R1: one rated forfeit per pair in any 30 days (the Forfeit button and a missed due date alike). A later forfeit in that window is unrated.
+  - R2: at most 3 rated battles per pair in any 30 days, judged or forfeited. The 4th and later are unrated.
+  - An unrated battle ends normally (status, result, judging outcome) but moves no rating and writes no ledger rows; `battles.elo_unrated_reason` records why. Unrated battles never count toward the limits, so they never extend the window. The check runs when the result lands, inside the same transaction, after both players' rows are locked, so two battles of one pair finishing at once cannot both be rated.
+  - Players are warned (S-B1 review, S-B2, S-B6), never blocked. Rows already in the ledger are never changed.
 - Team battles change only team ELO, never individual ELO. One ELO score per team, same formula, zero-sum.
 - Each of the three pairings is judged individually. The team that wins at least two of three wins the battle.
 - A team can only call out teams within 400 ELO above or below its own.
@@ -166,6 +171,7 @@ V1 battles that do not affect ELO (Just for fun) use official judges or popular 
 - Valid for 72 hours, then they expire. The creator may edit until the opponent accepts.
 - The creator picks the due date from a dropdown: 3, 5 or 7 days after acceptance.
 - The 400-point band on ELO call outs is checked at create, at edit, and again at accept against both players' current ratings (Matt, Nov 30, 2026). Out of band at accept: the accept is refused and the call out stays proposed; the creator can cancel it or edit it to Just for fun. Battles already accepted are never rechecked.
+- R3 (Matt, Dec 21, 2026): at most one ELO call out or battle per pair, proposed or in play, in either direction. A second ELO call out is refused at review, Send and edit to ELO ("You already have an ELO call out or battle with this player. Finish it first, or pick Just for fun."). At accept only battles in play block: a call out stacked before this rule is refused with a 409 and stays proposed, so the opponent can still decline it and the sender can cancel it or change it to Just for fun. Just for fun call outs are not limited.
 - Repeated expiries will carry a penalty. Rules to be defined (F-C9, V2).
 
 ### Team battles
@@ -196,7 +202,7 @@ V1 battles that do not affect ELO (Just for fun) use official judges or popular 
 ### User stats rules (F-F2)
 - Player: ELO, ELO record (W-L), Just for fun record (W-L), forfeits, battles judged (judges only).
 - Team: ELO, W-L, member count.
-- Player record and battle history (S-P3; Matt, Dec 18, 2026): finalized and forfeited battles count; voided ones do not. A forfeit is a loss for the side that forfeited and a win for the other, in the ELO or the Just for fun record to match the battle. Forfeits are included in losses and also shown on their own. Leaderboards, the public battle log (F-C8) and popular vote eligibility still follow their own rules.
+- Player record and battle history (S-P3; Matt, Dec 18, 2026): finalized and forfeited battles count; voided ones do not. An unrated ELO battle (pair limits, ELO rules) still counts in the record and the history, labelled Unrated (Matt, Dec 21, 2026). A forfeit is a loss for the side that forfeited and a win for the other, in the ELO or the Just for fun record to match the battle. Forfeits are included in losses and also shown on their own. Leaderboards, the public battle log (F-C8) and popular vote eligibility still follow their own rules.
 - Battles judged is not shown on the public profile: it would tell who is a judge.
 - Team stats: only finalized battles count until the teams slice decides on forfeits.
 
