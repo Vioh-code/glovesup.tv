@@ -194,10 +194,11 @@ V1 battles that do not affect ELO (Just for fun) use official judges or popular 
 ## 6. Rules added for thin features
 
 ### Leaderboard rules (F-F1)
-- Ranked by ELO, highest first. Ties go to more wins, then the earlier account or team creation date.
-- Only players or teams with at least 1 finalized ELO battle appear.
-- Banned, suspended and deleted accounts, and archived teams, are hidden.
-- Two tabs: Players and Teams. Name search.
+- Ranked by ELO, highest first. Ties go to more rated wins, then the earlier account or team creation date, then id, so no two share a rank.
+- Only players or teams with at least 1 rated judged ELO battle appear, and only while that result stands (Matt, Dec 21, 2026). Forfeits, unrated battles (pair limits) and results reversed to void do not qualify anyone.
+- W–L counts rated ELO battles, rated forfeits included (Matt, Dec 21, 2026). The profile's ELO record also counts unrated battles, so the two can differ. An opponent's suspension, ban or deletion changes nothing for the other player.
+- Banned, suspended and deleted accounts, and archived teams, are hidden and take no rank.
+- Two tabs: Players and Teams (Players only, with no tabs, until the teams slice). Name search; results show the overall rank. 25 per page.
 
 ### User stats rules (F-F2)
 - Player: ELO, ELO record (W-L), Just for fun record (W-L), forfeits, battles judged (judges only).
