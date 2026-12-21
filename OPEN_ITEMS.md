@@ -13,11 +13,11 @@ All 46 screens are drawn in the wireframe package (index.html and pages/). The w
 - Team battles: S-J2 and the battle outcome show one pairing. Build repeats it per pairing.
 
 ## Blockers for public leaderboards
-- **Forfeit farming (ELO collusion).** Two friends can accept ELO call outs between themselves and forfeit them at once, with no videos and no judges. From 1000 and 1000, 30 forfeits in a row give 1201 and 799. The 400 band is checked only at accept, so 50 call outs accepted in advance and then forfeited give 1246 and 754. The missed-due-date path already allows the same thing, just slower (one side submits, the other lets 3 to 7 days run out). No code against it yet (Matt, Dec 18, 2026). Decide on a rule before leaderboards (F-F1, S-P2) go public. Related: the open call out limit between two players, below.
+- None open. Forfeit farming (ELO collusion) is closed by the ELO pair guard (see that section): R1, R2 and R3, decided Dec 21, 2026. Leaderboards (F-F1, S-P2) are the next slice, branched from main only after the pair guard is merged and deployed.
 
 ## Decisions still open
-- Do forfeits count? Decided for player stats (F-F2, S-P3; Matt, Dec 18, 2026): yes, a loss for the side that forfeited and a win for the other, on ELO and Just for fun. Still open for leaderboards (F-F1), the public battle log (F-C8) and team stats, which count finalized battles only today, and whether a forfeit is a "completed battle" for popular vote.
-- Limit open call outs between the same two players? More than one is allowed today; the docs do not say. Raised again for ELO in slice 2d (stacking rated battles between one pair); left open, not built (Matt, Nov 30).
+- Do forfeits count? Decided for player stats (F-F2, S-P3; Matt, Dec 18, 2026): yes, a loss for the side that forfeited and a win for the other, on ELO and Just for fun. Decided for leaderboards (Matt, Dec 21, 2026; build in the leaderboards slice): a player appears with at least 1 rated judged ELO battle, so forfeit-only records do not qualify; W–L counts rated battles only. Still open for the public battle log (F-C8) and team stats, which count finalized battles only today, and whether a forfeit is a "completed battle" for popular vote.
+- Limit open call outs between the same two players? Decided for ELO (Matt, Dec 21, 2026): one ELO call out or battle per pair (R3, ELO pair guard). Just for fun stays unlimited; revisit only if spam shows up (see the next item).
 - Cap or rate limit on call outs one member can send (spam risk). Not in the docs.
 - What a ban, suspension or deletion does to that member's open call outs and battles (moderation slice, F-G2). Decided for results (slice 2d, Matt, Nov 30): a rated battle's result still moves both ratings, and ledger rows are never changed. Today a call out from a member banned after sending can still be accepted, and edit does not recheck the opponent's status or verification (only the band), so a creator can still edit, even to ELO, against an opponent banned after it was sent.
 - Result reversal math (F-H6) †: how the `appeal_reversal` ledger rows are computed. Option raised in slice 2d: undo the original change and apply the new result, both from the original `rating_before` pair, one row per side. Left undecided (Matt, Nov 30); only the ledger CHECK allows the reasons `appeal_reversal` and `adjustment` today. No reversal table, route or screen yet.
@@ -169,8 +169,21 @@ Known gaps left:
 - The battle page (S-B2) has no View profile link: left out on purpose while the stake report (slice 2d section) is open.
 - If the stake display mismatch (slice 2d section) recurs, compare the reported stake with the stored delta shown in the profile battle history.
 - Not built: avatar, bio, social links, team, Call out (S-B1 cannot prefill an opponent), Block, Report, battles judged.
-- Ratings are public from this slice on, so farmed ratings (Blockers for public leaderboards) show on profiles before leaderboards exist. Forfeits are labelled.
+- Ratings are public from this slice on. Farming is limited from the ELO pair guard on; ratings already moved before it stay as they are (the ledger is never changed). Forfeits are labelled, and unrated battles show Unrated.
 - A missed-due-date forfeit is dated at its due time, but the rating moves when the worker runs, up to a minute later. Two results that close together can list in a different order from the rating chain; each row's own change is right.
 - Dates show no year, like every date on the site.
 - A reversed result (F-H6) will add ledger rows this page does not show. Decide there how a reversed battle reads.
 - A username change (F-A4) breaks old profile links.
+
+## ELO pair guard (F-C5, F-C6, F-C1): built Dec 21, 2026, branch slice/elo-pair-guard
+Decided by Matt (Dec 21, 2026), constants in `lib/pair-guard.js`: R1 one rated forfeit per pair in any 30 days; R2 at most 3 rated battles per pair in any 30 days; R3 at most one ELO call out or battle per pair, proposed or in play. Over R1 or R2 the battle ends normally, moves no rating, writes no ledger rows and gets `battles.elo_unrated_reason`; it still counts in the profile record, labelled Unrated. Pages warn, never block. Migration `1801440000000_elo_pair_guard` (column, CHECK `battles_elo_unrated`, index `battles_elo_pair`). Before the merge: back up, run the migration on the Linode, check it (see the PR).
+Known gaps left:
+- Several alt accounts can each farm against one player within the limits (about ±16 a month per pair from forfeits, about ±48 with judged results). Every account needs a verified email (set by hand today), which caps this. No per-player limit across opponents; revisit if it shows up.
+- Reversals (F-H6, math †): how an unrated battle reads once reversed is undecided. The CHECK lets a voided battle keep its reason; a reversal that changes the winner keeps it too. An unrated battle has no ledger rows, so there is nothing to undo; whether a reversal should then rate it is for F-H6.
+- Rated forfeits from before the deploy count in the window from then on; nothing is changed after the fact.
+- The warning is a preview from current data; the decision is made when the result lands. A missed-due-date forfeit is dated at its due time, so it can fall outside the window the page showed.
+- S-B3 My battles and the dashboard do not show Unrated (they show no rating changes yet).
+- The accept band check still reads both ratings without locking them (slice 2d item); the R3 check at accept runs under the pair lock.
+- Edit (Save changes) now runs in `withBattle` so it can take the pair lock after the battle row lock; its UPDATE and conditions are unchanged.
+- Team battles: pair limits for team ELO are for the teams slice (`applyResult()` still throws for team battles).
+- Leaderboards (F-F1, S-P2) are not built; see "Do forfeits count?" for the rules decided so far.

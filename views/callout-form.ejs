@@ -87,6 +87,7 @@
                 <dt>Videos due</dt><dd><%= review.submission_days %> days after accept</dd>
                 <dt>Call out expires</dt><dd><%= edit ? '72 hours after it was sent' : '72 hours' %></dd>
               </dl>
+<%   if (review.limits) { %><%- include('partials/pair-limits', { l: review.limits }) %><% } %>
               <div class="card__foot">
                 <input type="hidden" name="reviewed" value="<%= locals.reviewed || '' %>" />
                 <button class="btn btn--primary btn--block" type="submit" formaction="<%= base %>"><%= edit ? 'Save changes' : 'Send call out' %></button>

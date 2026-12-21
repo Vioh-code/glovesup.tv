@@ -1,0 +1,8 @@
+<%# Pair limit warning on S-B1 review and S-B2 (R1, R2; slice elo-pair-guard, Matt, Dec 21, 2026).
+    l = { forfeitUntil, battleUntil, maxBattles, windowDays } from routes/callouts.js. Warns, never blocks:
+    whether the battle is rated is decided when the result lands. %>
+<% if (l.battleUntil) { %>
+<div class="notice notice--warn" style="margin-top:var(--space-3)"><div class="notice__title">This battle may be unrated.</div>You two already have <%= l.maxBattles %> rated battles in the last <%= l.windowDays %> days. This battle won't change ratings if it ends before <time datetime="<%= l.battleUntil.toISOString() %>"><%= utcText(l.battleUntil) %></time>.</div>
+<% } else if (l.forfeitUntil) { %>
+<div class="notice notice--warn" style="margin-top:var(--space-3)"><div class="notice__title">A forfeit may be unrated.</div>You two already had a rated forfeit in the last <%= l.windowDays %> days. A forfeit in this battle won't change ratings if it happens before <time datetime="<%= l.forfeitUntil.toISOString() %>"><%= utcText(l.forfeitUntil) %></time>. A judged result still counts.</div>
+<% } %>

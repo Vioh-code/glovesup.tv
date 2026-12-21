@@ -10,6 +10,14 @@
 // - ELO call outs need both players within 400 points, checked at review,
 //   send, edit and accept (slice 2d: ratings move in between). Out of band at
 //   accept is a 409 and the call out stays proposed.
+// - R3 (slice elo-pair-guard, lib/pair-guard.js): at most one ELO call out or
+//   battle per pair, proposed or in play. Checked at review, at Send (after
+//   the double-click check), at edit to ELO, and at accept, where only battles
+//   in play block, so a call out stacked before this slice can still be
+//   declined, cancelled or changed to Just for fun. Send, Save and Accept
+//   check again under the pair's advisory lock. Lock order: battle row
+//   (withBattle) first when there is one, then the pair lock.
+// - R1 and R2 only warn here (S-B1 review, S-B2, S-B6); applyResult() decides.
 // Every state change is one UPDATE whose WHERE clause carries all of its
 // conditions (status proposed, not expired, actor, and for accept the terms
 // version the opponent saw). Zero rows updated means refuse with 409.
@@ -28,6 +36,7 @@ const { can } = require('../lib/permissions');
 const panel = require('../lib/panel');
 const judging = require('../lib/judging');
 const explicitForfeit = require('../lib/explicit-forfeit');
+const pairGuard = require('../lib/pair-guard');
 
 const VERSION_RE = /^\d{1,20}$/;
 
@@ -40,6 +49,9 @@ const JUDGE_OPP = 'That member is a judge and cannot enter ELO battles. Pick Jus
 const JUDGE_ACCEPT = 'This ELO call out cannot be accepted: judges cannot enter ELO battles.';
 const OUT_OF_BAND_ACCEPT = "Your ratings have moved more than 400 apart since this call out was sent. It can't be accepted as ELO.";
 const TERMS_CHANGED = 'The terms changed. Review them again.';
+const OPEN_ELO = 'You already have an ELO call out or battle with this player. Finish it first, or pick Just for fun.';
+const STACKED_ACCEPT = "You two already have an ELO battle in play. This call out can't be accepted until it ends. "
+  + 'You can decline it, and the sender can cancel it or change it to Just for fun.';
 const UNREVIEWED = 'You changed the terms after Review. Check them below and send again.';
 // A repeat of the same Send within this window is the same click (double-click
 // or resubmit), so it lands on the call out already made instead of a copy.
@@ -73,6 +85,17 @@ const already = (status) => ALREADY[status] || 'It has already been accepted.';
 // call out has moved on to awaiting_panel or later, so accept checks accepted_at.
 const DONE = { decline: 'declined', cancel: 'cancelled' };
 const alreadyDone = (action, b) => (action === 'accept' ? Boolean(b.accepted_at) : b.status === DONE[action]);
+
+// R1 and R2 preview for the pair (partials/pair-limits): the dates each limit
+// lifts, or null when neither is hit now.
+async function pairLimits(a, b) {
+  const h = await pairGuard.pairHistory(pool, a, b);
+  if (!h.forfeitUntil && !h.battleUntil) return null;
+  return {
+    forfeitUntil: h.forfeitUntil, battleUntil: h.battleUntil,
+    maxBattles: pairGuard.MAX_RATED_BATTLES, windowDays: pairGuard.WINDOW_DAYS,
+  };
+}
 
 function calloutRoutes() {
   const router = express.Router();
@@ -132,8 +155,10 @@ function calloutRoutes() {
     return null;
   }
 
-  // Validates the form and the opponent. Returns { errors, values, opponent }.
-  async function checkNew(me, body) {
+  // Validates the form and the opponent. Returns { errors, values, opponent,
+  // band, limits }. `send`: R3 is checked later, under the pair lock, after
+  // the double-click check (insertOnce), so a repeat click is never refused.
+  async function checkNew(me, body, { send = false } = {}) {
     const form = parseCalloutForm(body);
     if (form.errors.length) return { ...form, opponent: null };
     const { values } = form;
@@ -146,20 +171,24 @@ function calloutRoutes() {
     if (barred) return { ...form, errors: [barred], opponent };
     const band = eloBandOk(values.scoring, me.elo_rating, opponent.elo_rating);
     if (band === false) return { ...form, errors: [OUT_OF_BAND], opponent };
-    return { ...form, opponent, band };
+    if (values.scoring !== 'elo') return { ...form, opponent, band, limits: null };
+    if (!send && await pairGuard.atOpenLimit(pool, me.id, opponent.id)) return { ...form, errors: [OPEN_ELO], opponent };
+    return { ...form, opponent, band, limits: await pairLimits(me.id, opponent.id) };
   }
 
   // --- S-B1 Create ---
 
   const reviewNew = (r) => ({
     values: r.redisplay,
-    review: { ...r.values, opponent: r.opponent.username, opponentElo: r.opponent.elo_rating },
+    review: { ...r.values, opponent: r.opponent.username, opponentElo: r.opponent.elo_rating, limits: r.limits || null },
     reviewed: reviewKey({ ...r.values, opponent: r.opponent.username }),
   });
 
   // Inserts the call out unless the same creator sent the same terms to the
   // same opponent within DUPLICATE_WINDOW; then returns that one. The advisory
-  // lock (per creator) makes simultaneous clicks wait for each other.
+  // lock (per creator) makes simultaneous clicks wait for each other. An ELO
+  // call out then takes the pair lock and checks R3. Returns { id } or
+  // { openElo: true }.
   async function insertOnce(creatorId, opponentId, v, band) {
     const client = await pool.connect();
     try {
@@ -174,6 +203,13 @@ function calloutRoutes() {
         [creatorId, opponentId, v.scoring, v.judging, v.submission_days],
       );
       let id = dup && dup.id;
+      if (!id && v.scoring === 'elo') {
+        await pairGuard.lockPair(client, creatorId, opponentId);
+        if (await pairGuard.atOpenLimit(client, creatorId, opponentId)) {
+          await client.query('ROLLBACK');
+          return { openElo: true };
+        }
+      }
       if (!id) {
         ({ rows: [{ id }] } = await client.query(
           `INSERT INTO battles (kind, scoring, judging, challenger_user_id, opponent_user_id, created_by,
@@ -183,7 +219,7 @@ function calloutRoutes() {
         ));
       }
       await client.query('COMMIT');
-      return id;
+      return { id };
     } catch (err) {
       await client.query('ROLLBACK').catch(() => {});
       throw err;
@@ -211,11 +247,12 @@ function calloutRoutes() {
   router.post('/callouts', requireLogin, loadViewer, async (req, res, next) => {
     try {
       if (!req.viewer.verified) return renderForm(req, res, 403, { unverified: VERIFY });
-      const r = await checkNew(req.viewer, req.body);
+      const r = await checkNew(req.viewer, req.body, { send: true });
       if (r.errors.length) return renderForm(req, res, 400, { errors: r.errors, values: r.redisplay });
       if (req.body.reviewed !== reviewKey(r.values)) return renderForm(req, res, 400, { ...reviewNew(r), errors: [UNREVIEWED] });
-      const id = await insertOnce(req.viewer.id, r.opponent.id, r.values, r.band);
-      return res.redirect(303, `/callouts/${id}`);
+      const made = await insertOnce(req.viewer.id, r.opponent.id, r.values, r.band);
+      if (made.openElo) return renderForm(req, res, 400, { errors: [OPEN_ELO], values: r.redisplay });
+      return res.redirect(303, `/callouts/${made.id}`);
     } catch (err) {
       return next(err);
     }
@@ -235,6 +272,7 @@ function calloutRoutes() {
     // proposed or in play, and their own ledger row once there is a result.
     let stake = null;
     let myChange = null;
+    let limits = null;
     let mayForfeit = false;
     try {
       mayForfeit = (await explicitForfeit.whyNot(b)) === null;
@@ -242,6 +280,7 @@ function calloutRoutes() {
         const mineIsChallenger = b.challenger_user_id === req.viewer.id;
         if (b.status === 'proposed' || panel.IN_PLAY.includes(b.status)) {
           stake = mineIsChallenger ? elo.stakes(b.challenger_elo, b.opponent_elo) : elo.stakes(b.opponent_elo, b.challenger_elo);
+          limits = await pairLimits(b.challenger_user_id, b.opponent_user_id);
         } else if (b.status === 'finalized' || b.status === 'forfeited') {
           myChange = await elo.changeFor(pool, b.id, req.viewer.id);
         }
@@ -259,6 +298,7 @@ function calloutRoutes() {
       outcome,
       stake,
       myChange,
+      limits,
       mayForfeit,
       panelSize: panel.PANEL_SIZE,
       timeLeft,
@@ -278,11 +318,12 @@ function calloutRoutes() {
   const reviewEdit = (b, r) => ({
     edit: editLocals(b),
     values: r.redisplay,
-    review: { ...r.values, opponent: b.opponent_name, opponentElo: b.opponent_elo },
+    review: { ...r.values, opponent: b.opponent_name, opponentElo: b.opponent_elo, limits: r.limits || null },
     reviewed: reviewKey({ ...r.values, opponent: b.opponent_name }),
   });
 
-  // Rechecks the ELO bar and the band against the opponent's current rating.
+  // Rechecks the ELO bar, the band against the opponent's current rating, and
+  // R3 (other ELO call outs or battles of the pair; this one does not count).
   async function checkEdit(b, me, body) {
     const form = parseCalloutForm({ ...body, opponent: b.opponent_name });
     if (form.errors.length) return form;
@@ -290,7 +331,9 @@ function calloutRoutes() {
     if (barred) return { ...form, errors: [barred] };
     const band = eloBandOk(form.values.scoring, me.elo_rating, b.opponent_elo);
     if (band === false) return { ...form, errors: [OUT_OF_BAND] };
-    return { ...form, band };
+    if (form.values.scoring !== 'elo') return { ...form, band, limits: null };
+    if (await pairGuard.atOpenLimit(pool, me.id, b.opponent_user_id, { exclude: b.id })) return { ...form, errors: [OPEN_ELO] };
+    return { ...form, band, limits: await pairLimits(me.id, b.opponent_user_id) };
   }
 
   const editGuards = [requireLogin, participantOnly, onlyRole('creator'), verifiedOnly];
@@ -328,14 +371,23 @@ function calloutRoutes() {
         return renderForm(req, res, 400, { ...reviewEdit(b, r), errors: [UNREVIEWED] });
       }
       const v = r.values;
+      // Battle row lock, then (ELO) the pair lock and R3 again, then the UPDATE.
       // updated_at always moves forward, so an accept holding the old version fails.
-      const { rowCount } = await pool.query(
-        `UPDATE battles SET scoring = $1, judging = $2, submission_days = $3, elo_band_ok = $4,
-                ${TOUCH_SQL}
-         WHERE id = $5 AND created_by = $6 AND status = 'proposed' AND expires_at > now()`,
-        [v.scoring, v.judging, v.submission_days, r.band, b.id, req.viewer.id],
-      );
-      if (!rowCount) return await refuse(res, b.id, 'save');
+      const out = await panel.withBattle(b.id, async (client) => {
+        if (v.scoring === 'elo') {
+          await pairGuard.lockPair(client, b.challenger_user_id, b.opponent_user_id);
+          if (await pairGuard.atOpenLimit(client, b.challenger_user_id, b.opponent_user_id, { exclude: b.id })) return 'openElo';
+        }
+        const { rowCount } = await client.query(
+          `UPDATE battles SET scoring = $1, judging = $2, submission_days = $3, elo_band_ok = $4,
+                  ${TOUCH_SQL}
+           WHERE id = $5 AND created_by = $6 AND status = 'proposed' AND expires_at > now()`,
+          [v.scoring, v.judging, v.submission_days, r.band, b.id, req.viewer.id],
+        );
+        return rowCount ? 'saved' : 'refused';
+      });
+      if (out === 'openElo') return renderForm(req, res, 400, { edit: editLocals(b), errors: [OPEN_ELO], values: r.redisplay });
+      if (out !== 'saved') return await refuse(res, b.id, 'save');
       return res.redirect(303, `/callouts/${b.id}`);
     } catch (err) {
       return next(err);
@@ -355,7 +407,8 @@ function calloutRoutes() {
       // ratings move between create and accept), the accept (straight to
       // awaiting_panel), the battle's slot (F-C3, a 1v1 has one, position 1)
       // and, on official judging, the draw of up to 3 judges (F-C4) land
-      // together or not at all.
+      // together or not at all. R3: no other ELO battle of the pair in play,
+      // checked under the pair lock, taken after the battle row lock.
       const out = await panel.withBattle(b.id, async (client, now) => {
         if (now.status === 'proposed' && await judgeBar(now.scoring, now.challenger_user_id, now.opponent_user_id)) {
           return 'barred';
@@ -366,6 +419,10 @@ function calloutRoutes() {
             [now.challenger_user_id, now.opponent_user_id],
           );
           if (!withinEloBand(r.c, r.o)) return 'outOfBand';
+          await pairGuard.lockPair(client, now.challenger_user_id, now.opponent_user_id);
+          if (await pairGuard.atOpenLimit(client, now.challenger_user_id, now.opponent_user_id, { exclude: now.id, inPlayOnly: true })) {
+            return 'stacked';
+          }
         }
         const { rows: [acc] } = await client.query(
           `UPDATE battles SET status = 'awaiting_panel', accepted_at = now(),
@@ -385,6 +442,7 @@ function calloutRoutes() {
       });
       if (out === 'barred') return forbidden(res, JUDGE_ACCEPT);
       if (out === 'outOfBand') return fail(res, 409, REFUSED.accept.heading, OUT_OF_BAND_ACCEPT, `/callouts/${b.id}`);
+      if (out === 'stacked') return fail(res, 409, REFUSED.accept.heading, STACKED_ACCEPT, `/callouts/${b.id}`);
       if (out === 'accepted') return res.redirect(303, `/callouts/${b.id}`);
       // Still proposed after the refusal means the terms changed since the page was opened.
       return await refuse(res, b.id, 'accept');
@@ -422,12 +480,19 @@ function calloutRoutes() {
       }
       const challenger = b.challenger_user_id === req.viewer.id;
       const [mine, theirs] = challenger ? [b.challenger_elo, b.opponent_elo] : [b.opponent_elo, b.challenger_elo];
+      // R1 and R2 preview: would this forfeit, now, move no rating?
+      let unrated = null;
+      if (b.scoring === 'elo') {
+        const h = await pairGuard.pairHistory(pool, b.challenger_user_id, b.opponent_user_id, { exclude: b.id });
+        unrated = pairGuard.unratedReason({ priorRated: h.rated, priorForfeits: h.forfeits, reason: 'forfeit' });
+      }
       return res.render('forfeit', {
         labels,
         b,
         me: req.viewer.username,
         opponent: challenger ? b.opponent_name : b.challenger_name,
-        loss: b.scoring === 'elo' ? Math.abs(elo.stakes(mine, theirs).loss) : null,
+        loss: b.scoring === 'elo' && !unrated ? Math.abs(elo.stakes(mine, theirs).loss) : null,
+        unrated,
       });
     } catch (err) {
       return next(err);

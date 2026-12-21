@@ -42,6 +42,7 @@ beforeEach(async () => {
   await clearBattles(pool);
   await pool.query('DELETE FROM users');
   await pool.query('DELETE FROM session');
+  for (const name of Object.keys(ids)) delete ids[name];
   for (const n of ['Alice', 'Bob', 'Carol']) await addUser(n);
 });
 after(async () => {
@@ -165,7 +166,9 @@ const timeTag = (d) => `datetime="${d.toISOString()}"`;
 test('R3: review and Send of an ELO call out are refused while an ELO call out between the pair is open, either direction', async () => {
   for (const [from, to] of [['Alice', 'Bob'], ['Bob', 'Alice']]) {
     await clearBattles(pool);
-    await callout(from, to);
+    const open = await callout(from, to);
+    // Other terms, so Alice's Send is not taken as a repeat click on it.
+    await pool.query('UPDATE battles SET submission_days = 7 WHERE id = $1', [open]);
     const alice = await as('Alice');
     const r = await review(alice, 'Bob');
     assert.equal(r.status, 400, `${from} to ${to}`);
@@ -335,7 +338,6 @@ test('S-B2 shows the same warning while proposed and in play, to both players', 
   const live = await callout('Bob', 'Alice', { status: 'submissions_open' });
   assert.match((await (await as('Alice')).get(`/callouts/${live}`)).html, /already had a rated forfeit in the last 30 days/);
   // No warning between another pair.
-  await pool.query("UPDATE battles SET status = 'cancelled' WHERE id = $1", [live]);
   const other = await callout('Alice', 'Carol');
   assert.doesNotMatch((await (await as('Alice')).get(`/callouts/${other}`)).html, /rated forfeit|rated battles/);
 });

@@ -1,11 +1,12 @@
 <%- include('partials/top', { title: 'Forfeit this battle' }) %>
   <%# S-B6 Forfeit confirmation (F-C6). Layout: wireframes/pages/forfeit.html. A page, not a dialog, so it
-      works without JavaScript. loss: what the viewer loses at current ratings (ELO battles), or null. %>
+      works without JavaScript. loss: what the viewer loses at current ratings (ELO battles), or null.
+      unrated: on an ELO battle, the pair limit that would make this forfeit move no rating now, or null. %>
   <main class="page">
     <div class="container container--sm" style="max-width:var(--content-max-width)">
       <div class="page-head"><div><h1>Forfeit this battle</h1><p class="page-head__sub">Confirm before you give up.</p></div></div>
       <section class="card">
-        <div class="notice notice--warn"><div class="notice__title">A forfeit is a loss.</div><% if (loss === null) { %>Just for fun: no rating change.<% } else { %>You lose rating: <span class="elo-delta elo-delta--down">&minus;<%= loss %></span>.<% } %> This cannot be undone.</div>
+        <div class="notice notice--warn"><div class="notice__title">A forfeit is a loss.</div><% if (unrated) { %>Unrated: your rating won't change. <%= labels.unratedForfeit[unrated] %><% } else if (loss === null) { %>Just for fun: no rating change.<% } else { %>You lose rating: <span class="elo-delta elo-delta--down">&minus;<%= loss %></span>.<% } %> This cannot be undone.</div>
         <p class="hint"><%= me %> vs <%= opponent %> · <%= labels.scoring[b.scoring] %></p>
 <% if (loss !== null) { %>
         <p class="hint">Based on current ratings. The final change uses the ratings when you forfeit.</p>

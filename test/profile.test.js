@@ -234,14 +234,17 @@ test('missed-deadline forfeit counts the same way', async () => {
 });
 
 test('both ELO forfeit types have two ledger rows, shown as stored', async () => {
+  await addUser('Carol');
   const explicit = await inPlay();
   await explicitForfeit.forfeit(explicit, ids.Alice);
-  const missed = await missedDeadline({ submitted: 'Bob' });
+  // Against Carol: a second rated forfeit between Alice and Bob within 30 days
+  // would be unrated (pair guard, R1).
+  const missed = await missedDeadline({ b: 'Carol', submitted: 'Carol' });
   const shown = logRows(await page('/players/Alice'));
-  for (const id of [explicit, missed]) {
+  for (const [id, other] of [[explicit, 'Bob'], [missed, 'Carol']]) {
     const [mine] = await ledger(id, 'Alice');
     assert.equal(mine.reason, 'forfeit');
-    assert.equal((await ledger(id, 'Bob')).length, 1);
+    assert.equal((await ledger(id, other)).length, 1);
     assert.ok(shown.some((r) => r.includes(`−${-mine.delta} ${mine.rating_before} → ${mine.rating_after}`)), `${id}: ${shown}`);
   }
 });

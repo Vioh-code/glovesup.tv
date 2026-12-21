@@ -44,9 +44,12 @@ async function columnExists(table, column) {
   return rows.length > 0;
 }
 
-test('elo ledger, worker, judgments, judge panel, submissions, battles, session and users migrations each revert cleanly, then reapply', async () => {
+test('elo pair guard, elo ledger, worker, judgments, judge panel, submissions, battles, session and users migrations each revert cleanly, then reapply', async () => {
   migrate('up');
   await clearBattles(pool);
+  assert.ok(await columnExists('battles', 'elo_unrated_reason'));
+  migrate('down'); // elo pair guard: battles.elo_unrated_reason, its check, the pair index
+  assert.ok(!(await columnExists('battles', 'elo_unrated_reason')));
   assert.ok(await tableExists('elo_ledger'));
   assert.ok(await tableExists('judgments'));
   assert.ok(await columnExists('judge_assignments', 'recused_at'));
@@ -116,6 +119,7 @@ test('elo ledger, worker, judgments, judge panel, submissions, battles, session 
   assert.ok(await tableExists('judge_assignments'));
   assert.ok(await tableExists('judgments'));
   assert.ok(await tableExists('elo_ledger'));
+  assert.ok(await columnExists('battles', 'elo_unrated_reason'));
 });
 
 // Battles accepted before slice 2b have no slot. The migration adds one to
@@ -130,6 +134,7 @@ test('the submissions migration backfills one slot per accepted 1v1 battle', asy
   const { rows: [b] } = await pool.query(
     `INSERT INTO users (username, email, password_hash, dob_encrypted, age_gate_passed, terms_accepted_at)
      VALUES ('mig_b', 'mig_b@example.com', 'x', '\\x00', true, now()) RETURNING id`);
+  migrate('down'); // elo pair guard
   migrate('down'); // elo ledger
   migrate('down'); // worker
   migrate('down'); // judgments
@@ -168,6 +173,7 @@ test('the judge panel migration moves accepted battles to awaiting_panel, and do
   const { rows: [b] } = await pool.query(
     `INSERT INTO users (username, email, password_hash, dob_encrypted, age_gate_passed, terms_accepted_at)
      VALUES ('mig_b', 'mig_b@example.com', 'x', '\\x00', true, now()) RETURNING id`);
+  migrate('down'); // elo pair guard
   migrate('down'); // elo ledger
   migrate('down'); // worker
   migrate('down'); // judgments
@@ -183,6 +189,7 @@ test('the judge panel migration moves accepted battles to awaiting_panel, and do
   const status = async (id) => (await pool.query('SELECT status FROM battles WHERE id = $1', [id])).rows[0].status;
   assert.equal(await status(acc.id), 'awaiting_panel');
   assert.equal(await status(prop.id), 'proposed');
+  migrate('down'); // elo pair guard
   migrate('down'); // elo ledger
   migrate('down'); // worker
   migrate('down'); // judgments
