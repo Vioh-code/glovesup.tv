@@ -79,7 +79,7 @@ Migration `1802304000000_dob_last_login` drops `users.dob_encrypted` and adds `u
 
 ## Judge video access (F-C3, F-C4, F-C2): done, merged Dec 22, 2026 (PR #28, c435a28)
 Built: declined, recused, replaced and unanswered judges, revoked judges, and the panel of a forfeited battle no longer get the battle videos on S-J2 (`videosFor()` in `lib/judging.js`). No migration, no Linode steps.
-- Popular vote (F-C2) is no longer offered on S-B1, and the server refuses it at review, Send, edit and accept. The popular vote slice turns it back on: `JUDGING` in `lib/callouts.js`, the accept check in `routes/callouts.js`, the S-B1 option. Battles accepted with it earlier still get no result without a forfeit; check production for any (the SELECT is in the pull request).
+- Popular vote (F-C2) is no longer offered on S-B1, and the server refuses it at review, Send, edit and accept. The popular vote slice turns it back on: `JUDGING` in `lib/callouts.js`, the accept check in `routes/callouts.js`, the S-B1 option. A battle accepted with it earlier would get no result without a forfeit; production has none: checked Dec 22, 2026 (21:27 UTC), 0 battles of any kind. Closed.
 - **Before slice/content-pages merges**, its Rules page must match this slice: "Judges drawn for the battle" may not watch; only judges who accepted may, once both videos are in (Q1). The Privacy page says the same ("Judges drawn for the battle"). The 7-day rule must read the same in Rules, S-B5 and 01-feature-spec (Q6); expect a small merge conflict in the spec.
 - A judge who opened a video before leaving the panel can keep its YouTube link. The app cannot take that back.
 
