@@ -185,6 +185,7 @@ V1 battles that do not affect ELO (Just for fun) use official judges or popular 
 
 ### Videos
 - YouTube links only. Link, title and thumbnail are stored at submission.
+- Players must keep their video viewable until 7 days after the result (Matt, Dec 22, 2026). This is a rule for players: a video that goes down causes no automatic forfeit, and link rechecks stop at the result.
 - If a link goes dead or the video is made private, the record shows a gravestone. A better solution is deferred.
 
 ### Account deletion

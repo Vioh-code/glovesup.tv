@@ -548,3 +548,10 @@ test('past the due date the notice and the refusal both say the due date has pas
   assert.match((await a.get(page(id))).html, /The due date has passed\./);
   assert.match((await direct(a, id, vid(1))).html, /The due date has passed\./);
 });
+
+test('S-B5 says how long the video must stay up: 7 days after the result', async () => {
+  const id = await battle();
+  const { html } = await (await as('Alice')).get(page(id));
+  assert.match(html, /Public or unlisted\. Keep it viewable until 7 days after the result\./);
+  assert.doesNotMatch(html, /until the battle is finalized/);
+});
