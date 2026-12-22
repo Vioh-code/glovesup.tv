@@ -1,7 +1,7 @@
 # GlovesUP Feature Spec (V1)
 
 Doc: 01-feature-spec. Related: 02-data-model, 03-state-flows, 04-permissions-matrix, 05-screen-inventory.
-Last updated: Dec 21, 2026 (ELO pair guard). Owner: Matt.
+Last updated: Dec 22, 2026 (date of birth not stored, last login). Owner: Matt.
 
 ## Conventions (read first)
 - Feature IDs use the `F-` prefix (example: `F-C1`). Screen IDs use `S-` and live in 05-screen-inventory (example: `S-B1`). `F-B1` (Create team) and `S-B1` (Create call out) are different things.
@@ -85,10 +85,10 @@ V1 battles that do not affect ELO (Just for fun) use official judges or popular 
 ## 4. Feature rules
 | ID | Rules |
 |---|---|
-| F-A1 | Date of birth is required at signup. Minimum age is 13; younger signups are blocked. DOB is stored encrypted, used only for age checks, and never shown to other users. The user can see their own. Self-declared in V1. Age gate: 13 or older on the day of signup (UTC calendar date); a Feb 29 birthday counts from Mar 1 in non-leap years. A refused signup writes nothing. Username: 3 to 20 characters from A-Z, a-z, 0-9, `_`, `-`; unique regardless of case. Email: unique regardless of case. Password: 12 to 72 bytes (UTF-8), not equal to the username or email (ignoring case), no composition rules, stored with bcrypt cost 12. A Terms and Privacy checkbox is required. |
-| F-A2 | Lockout after repeated failed logins. Staff accounts must use MFA. Log in with email or username. Sessions are stored in Postgres. Without "Keep me logged in" the cookie ends when the browser closes and the session expires after 12 hours idle; with it, the session lasts 30 days from login. The session cookie is HttpOnly, SameSite=Lax, and Secure in production. The app refuses to start without SESSION_SECRET and DOB_ENC_KEY. |
+| F-A1 | Date of birth is required at signup. Minimum age is 13; younger signups are blocked. Under 18 needs a parent or guardian's permission: the form says so to everyone, and the required checkbox confirms it. DOB is checked on the server, then discarded: never stored, logged or sent back to the form. Only `age_gate_passed` is kept, with no under-18 flag (Matt, Dec 22, 2026). Self-declared in V1. Age gate: 13 or older on the day of signup (UTC calendar date); a Feb 29 birthday counts from Mar 1 in non-leap years. A refused signup writes nothing. Username: 3 to 20 characters from A-Z, a-z, 0-9, `_`, `-`; unique regardless of case. Email: unique regardless of case. Password: 12 to 72 bytes (UTF-8), not equal to the username or email (ignoring case), no composition rules, stored with bcrypt cost 12. A Terms and Privacy checkbox is required. |
+| F-A2 | Lockout after repeated failed logins. Staff accounts must use MFA. Log in with email or username. Sessions are stored in Postgres. Without "Keep me logged in" the cookie ends when the browser closes and the session expires after 12 hours idle; with it, the session lasts 30 days from login. The session cookie is HttpOnly, SameSite=Lax, and Secure in production. The app refuses to start without SESSION_SECRET. Each successful login records the time in `users.last_login_at`, shown nowhere; if that write fails the login still works (Matt, Dec 22, 2026). |
 | F-A3 | MFA reset is a staff action under F-H1. |
-| F-A4 | Username, Glover name and bio are checked against the banned-word list (F-G2). Profile image, username, Glover name and battle history are always public. Email and date of birth are never shown. Social links: up to 5 rows, each a platform dropdown (YouTube, Instagram, TikTok, Facebook, X, Discord, Twitch, Website) plus a URL; one public or private toggle covers all links. Users can hide any other profile field. |
+| F-A4 | Username, Glover name and bio are checked against the banned-word list (F-G2). Profile image, username, Glover name and battle history are always public. Email is never shown; date of birth is not stored. Social links: up to 5 rows, each a platform dropdown (YouTube, Instagram, TikTok, Facebook, X, Discord, Twitch, Website) plus a URL; one public or private toggle covers all links. Users can hide any other profile field. |
 | F-A5 | Anonymization keeps battle history but hard-deletes every identifying field. The account becomes the Hung Up placeholder: a pair of darkened gloves hanging over a wire, in muted monochrome. Also covers the right to a copy of data (F-H4). |
 | F-A6 | Blocked users cannot message, invite, or call out the blocker. |
 | F-B1 | Every change is logged by user for griefing review and corrections. |
@@ -96,9 +96,9 @@ V1 battles that do not affect ELO (Just for fun) use official judges or popular 
 | F-B4 | Owner may delete the team only when they are the sole member, and can first kick everyone else, including inactive members. Deleted teams are archived so battle history stays readable. |
 | F-B6 | Searchable team list showing ELO and member count. |
 | F-C1 | Direct to a named opponent or named team only. No open call outs. Team call outs name three members, picked by each team's own officers. Creator may edit until accepted. Expires after 72 hours. ELO call outs are limited to opponents within 400 ELO above or below the caller, for 1v1 and team battles. Due date is chosen from a dropdown: 3, 5 or 7 days after acceptance. |
-| F-C2 | Set when the call out is drafted. Official judges (3 judges each pick a winner) or popular community vote. ELO battles must use official judges. |
+| F-C2 | Set when the call out is drafted. Official judges (3 judges each pick a winner) or popular community vote. ELO battles must use official judges. Popular vote is not built yet, so it is not offered and the server refuses it at review, Send, edit and accept; a call out already sent with it stays proposed and can be changed to Official judges, declined or cancelled (Matt, Dec 22, 2026). |
 | F-C3 | YouTube links only, no hosting or uploads. Validate the URL format, then confirm the video exists and is viewable (see 03-state-flows, YouTube checks). Link, title and thumbnail are saved at submission. Lock at the due date, or earlier when the second video goes in: the second video locks both submissions, and neither player can replace or cancel after that. Before the lock a player can replace their video or cancel it (withdraw: the slot is empty again and they can submit again). The opponent's video (title, link and thumbnail) stays hidden, showing only "Submitted", until both are in or the due date passes. If YouTube cannot be reached the video is refused ("Couldn't check the video, try again."), never saved unchecked. Judge review videos use the same YouTube-only rule and the same checks. |
-| F-C4 | See Judging rules below. Every battle gets 3 judges. Judge reasons become public once all judging is complete. |
+| F-C4 | See Judging rules below. Every battle gets 3 judges. Who may watch the battle videos is in 04-permissions-matrix, section 2. Judge reasons become public once all judging is complete. |
 | F-C5 | ELO moves only when official judges decide an ELO battle. Popular vote never changes ELO. |
 | F-C6 | Counts as a loss on ELO battles. Ends the battle. Either player can forfeit their own side from the battle page, after a confirm page, at any point before the result is final (judging included). Not once the submission due date has passed with a video missing: the missed due date decides that battle (forfeit or void). No verified email needed. Judgments already submitted are kept but do not count, and stay private (Matt, Dec 18, 2026). |
 | F-C8 | See Battle log rules below. |
@@ -191,7 +191,7 @@ V1 battles that do not affect ELO (Just for fun) use official judges or popular 
 
 ### Account deletion
 - All identifying information is hard-deleted or anonymized. Battle records stay: results, ratings, judges' picks and written reasons, without the username.
-- The user's video links, titles and thumbnails are removed, and so are their judge review videos and their age confirmation. Open battles are forfeited. A request is completed within 30 days, and backups are deleted after 30 days (Matt, Dec 22, 2026).
+- The user's video links, titles and thumbnails are removed, and so are their judge review videos. The age confirmation is kept. Open battles are forfeited. A request is completed within 30 days, and backups are deleted after 30 days (Matt, Dec 22, 2026).
 - The account becomes the Hung Up placeholder. Per-user data compilation (F-H4) answers access and deletion requests.
 
 ## 6. Rules added for thin features
@@ -238,7 +238,7 @@ Roles and permissions live in database tables: roles, permissions, role-to-permi
 | Role | How obtained | Key abilities |
 |---|---|---|
 | Visitor | Default | Register, log in. View leaderboards, profiles, team profiles, battle logs (both videos and the judging outcome) |
-| Member | Every account, from registration (DOB required at signup) | Core loop, teams, tickets and reports. A verified email (`users.email_verified_at`) is also required for call outs and voting |
+| Member | Every account, from registration (DOB checked at signup, not stored) | Core loop, teams, tickets and reports. A verified email (`users.email_verified_at`) is also required for call outs and voting |
 | Team Officer | Promoted by owner, scoped to a team | Edit team, manage members, pick battle roster |
 | Team Owner | Creator or transfer, scoped to a team | Officer abilities plus transfer, delete, promote |
 | Judge | Application plus two-admin approval, or super admin assignment | Judge battles. Barred from ELO battles |

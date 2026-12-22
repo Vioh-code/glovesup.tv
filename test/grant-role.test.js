@@ -14,9 +14,9 @@ const root = path.join(__dirname, '..');
 
 async function addUser(username, { status = 'active', verified = true } = {}) {
   const { rows: [u] } = await pool.query(
-    `INSERT INTO users (username, email, password_hash, dob_encrypted, age_gate_passed, terms_accepted_at, status,
+    `INSERT INTO users (username, email, password_hash, age_gate_passed, terms_accepted_at, status,
                         email_verified_at)
-     VALUES ($1, $2, 'x', '\\x00', true, now(), $3, $4) RETURNING id`,
+     VALUES ($1, $2, 'x', true, now(), $3, $4) RETURNING id`,
     [username, `${username}@example.com`, status, verified ? new Date() : null],
   );
   return u.id;

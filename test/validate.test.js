@@ -107,7 +107,7 @@ test('registration: a good form passes and trims username and email', () => {
   assert.equal(r.underAge, false);
   assert.equal(r.values.username, 'Glover_1');
   assert.equal(r.values.email, 'Glover@Example.com');
-  assert.equal(r.values.dob, '2000-01-01');
+  assert.ok(!('dob' in r.values), 'the date is checked, then dropped');
 });
 
 test('registration: mismatched confirmation and unticked terms are errors', () => {

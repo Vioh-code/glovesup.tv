@@ -16,8 +16,8 @@ let battleId;
 
 async function makeUser(username) {
   const { rows: [u] } = await pool.query(
-    `INSERT INTO users (username, email, password_hash, dob_encrypted, age_gate_passed, terms_accepted_at)
-     VALUES ($1, $2, 'x', '\\x00', true, now()) RETURNING id`,
+    `INSERT INTO users (username, email, password_hash, age_gate_passed, terms_accepted_at)
+     VALUES ($1, $2, 'x', true, now()) RETURNING id`,
     [username, `${username}@example.com`],
   );
   return u.id;

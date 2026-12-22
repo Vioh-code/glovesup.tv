@@ -1,7 +1,7 @@
 # GlovesUP V1 State Flows
 
 Doc: 03-state-flows. Related: 01-feature-spec, 02-data-model (status enums), 04-permissions-matrix.
-Last updated: Dec 21, 2026 (ELO pair guard). Owner: Matt.
+Last updated: Dec 22, 2026 (date of birth not stored, last login). Owner: Matt.
 
 ## Conventions (read first)
 - `†` marks a detail inferred and not yet confirmed. Everything without `†` is decided.
@@ -75,11 +75,12 @@ flowchart TD
   C -->|all 3 accepted| E[Panel complete<br/>judging can start once both videos are in]
 ```
 - A free judge holds the judge role, is active and verified, is not a player in the battle, and has no assignment on that battle already, in any status (so a judge who declined is never drawn again for it). There is no cap on how many battles one judge holds (Matt, Nov 25, 2026).
-- Panels are drawn only for battles with Official judges. A Popular vote battle gets no panel and stays `awaiting_panel` until the popular vote slice sets its own status flow (Matt, Nov 25, 2026).
+- Panels are drawn only for battles with Official judges. A Popular vote battle gets no panel and stays `awaiting_panel` until the popular vote slice sets its own status flow (Matt, Nov 25, 2026). Until then no new one can start: the forms and accept refuse popular vote (Matt, Dec 22, 2026).
 - Fewer than 3 free judges: the draw takes who exists and accept never fails. The worker tops up every official panel in play with fewer than 3 live judges (drawn, accepted or scored) each minute.
 - A decline draws the replacement at once, with no timer.
 - Players see each judge's status (Waiting for reply, Accepted, Judged), never names or picks. A judge sees only their own assignment and judgment. After finalize the outcome names each judge with their pick and reason (Matt, Nov 25, 2026).
 - Picking (slice 2c-2): an accepted judge picks once both videos are locked, in `judging`, or in `awaiting_panel` after a co-judge recused. Submitting locks the judgment (status `scored`).
+- Watching (Matt, Dec 22, 2026): `videosFor()` in `lib/judging.js` is the only source of the videos on a judge's page. It needs `judge.judgment.submit`, a seat that is `accepted` or `scored`, both videos locked, and a battle in `awaiting_panel`, `submissions_open`, `judging` or `finalized`. Both status lists are allow-lists: a new seat or battle status gives no access until it is added there. So a drawn, declined, recused or replaced judge never gets them, nor does anyone on the panel after a forfeit.
 - Recusal (slice 2c-2): only an accepted judge who has not submitted, while the battle is `awaiting_panel`, `submissions_open` or `judging`. A drawn judge uses Decline. The assignment becomes `recused` (`recused_at`), a replacement is drawn at once (none if nobody is free; the battle waits), and the battle goes back to `awaiting_panel`. `judging_due_at` and the other judges' `score_due_at` do not change. When the battle re-enters `judging`, only seated judges without a `score_due_at` get now + 5 days, and `judging_due_at` becomes the latest `score_due_at` on the panel. A recused judge is never drawn again for that battle.
 - A moderator or admin cannot sub in on a battle they are in †.
 - In a team battle the same 3 judges score all three pairings.
@@ -111,7 +112,7 @@ A deletion request ends with the account anonymized as Hung Up and a logged conf
 1. The user asks to delete their account and re-enters their password and MFA code.
 2. The system checks for blockers. A team owner must first pass ownership to an officer, or delete the team if they are its only member. Battles still in progress are forfeited so opponents are not left waiting (Matt, Dec 22, 2026).
 3. A data request case opens, and an admin confirms the deletion.
-4. The system hard-deletes email, password hash, encrypted DOB, age confirmation, MFA secrets, sessions, avatar, bio, social links, profile settings, and blocks. It removes the links, titles and thumbnails of the user's videos, and their judge review videos.
+4. The system hard-deletes email, password hash, last login, MFA secrets, sessions, avatar, bio, social links, profile settings, and blocks. It removes the links, titles and thumbnails of the user's videos, and their judge review videos.
 5. Username and Glover name are replaced with the Hung Up placeholder. Battles, picks, typed reasons, and the ELO ledger stay.
 6. The account leaves leaderboards and team rosters. Team membership rows end but are kept.
 7. The audit log records the deletion, the confirming admin, and the time. The user gets a final confirmation email before the address is deleted †.

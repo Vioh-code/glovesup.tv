@@ -1,7 +1,7 @@
 # GlovesUP V1 Permissions Matrix
 
 Doc: 04-permissions-matrix. Related: 01-feature-spec (section 8, Roles), 02-data-model (roles, permissions tables).
-Last updated: Dec 21, 2026 (ELO pair guard). Owner: Matt.
+Last updated: Dec 22, 2026 (judge video access). Owner: Matt.
 
 ## Conventions (read first)
 - Roles stack. Every account is a Member. Staff and judges hold extra roles on top. A user can do anything any of their roles allows.
@@ -42,7 +42,7 @@ Columns: Vis = Visitor (logged out), Mem = Member, Jdg = Judge, Off = Team Offic
 | Assign the Moderator role † | - | - | - | - | - | - | Y | Y | Y |
 | Assign the Admin and Super Admin roles | - | - | - | - | - | - | - | - | Y |
 
-Player profile (S-P3; Matt, Dec 18, 2026): anyone, logged in or not, sees username, Glover name, rating, record, and finished battles with opponent, result, date and rating change. The owner (session user id = profile user id, checked on the server in `routes/profiles.js`) also gets links to their own battle pages. Never shown, to the owner either: email, date of birth, account status, ids, and anything about judges. Banned and suspended members' profiles show as normal with no label; a deleted account gives not found.
+Player profile (S-P3; Matt, Dec 18, 2026): anyone, logged in or not, sees username, Glover name, rating, record, and finished battles with opponent, result, date and rating change. The owner (session user id = profile user id, checked on the server in `routes/profiles.js`) also gets links to their own battle pages. Never shown, to the owner either: email, last login, account status, ids, and anything about judges. Banned and suspended members' profiles show as normal with no label; a deleted account gives not found.
 
 An owner cannot leave a team until ownership passes to an officer. A team is deleted only when the owner is the last member.
 
@@ -60,6 +60,7 @@ An owner cannot leave a team until ownership passes to an officer. A team is del
 | See the judge panel's statuses on a battle (J1, J2, J3; never names or picks before finalize) | - | own | - | - | - | - | - | - | - |
 | See your own judge assignments (S-J1); never co-judges | - | - | own | - | - | - | - | - | - |
 | Pick a winner and give a reason (when assigned or subbed in) | - | - | Y | - | - | Y | Y | Y | Y |
+| Watch both videos of a battle as its judge (accepted or submitted seat, both videos locked, battle in play or finalized) | - | - | own | - | - | - | - | - | - |
 | Read judge reasons, picks and judge usernames once all judging is complete | Y | Y | - | - | - | - | - | - | - |
 | Apply to be a judge | - | Y | - | - | - | - | - | - | - |
 | Approve a judge application (two admins required) | - | - | - | - | - | - | Y | Y | Y |
@@ -74,6 +75,12 @@ Judges are barred from ELO battles but may enter Just for fun battles that have 
 Forfeit (Matt, Dec 18, 2026): "own" means one of the battle's two players, for their own side. It is checked on the server like the video rows (the player comes from the session, again under the battle lock), with no permission row. Judges, staff and other members get not found. Team forfeits (the † marks) are not built.
 
 Judging (slice 2c-2, Matt, Nov 25, 2026): "Pick a winner" is the `judge.judgment.submit` permission and recusal is part of `judge.assignment.respond`. A judge acts only on their own assignment (anyone else's gets not found), and a revoked, banned or suspended judge can do neither. Until the battle log slice builds the public battle page (S-P7), the outcome shows to the two players and the panel judges only.
+
+Battle videos (Matt, Dec 22, 2026), enforced in `videosFor()` (`lib/judging.js`) for judges and `videoState()` (`lib/submissions.js`) for players:
+- Judges: only an accepted or submitted seat, holding `judge.judgment.submit`, once both videos are locked, while the battle is in play or finalized. Not while the request is unanswered, not after declining, recusing or being replaced, not after a player forfeits, and not once the judge role is revoked. They get their own S-J2 page with a notice and no video.
+- Players: their own always; the opponent's once both are in or the due date passes (F-C3).
+- Staff (unless a player or judge of the battle), other members and visitors: no access until S-P7 makes finalized battles public. Staff access comes with sub-ins.
+- The videos are on YouTube, so a judge who already opened one can keep the link.
 
 ## 3. Moderation, cases, and administration
 Moderators handle content and user conduct. Admins handle account data, roles, and the audit log.

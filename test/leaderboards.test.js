@@ -15,17 +15,14 @@ const judging = require('../lib/judging');
 const explicitForfeit = require('../lib/explicit-forfeit');
 const { pageOf } = require('../lib/profiles');
 const { hashPassword } = require('../lib/passwords');
-const { encryptDob, parseKey } = require('../lib/dob-crypto');
 const { Browser, listen } = require('./helpers/http');
 const { clearBattles } = require('./helpers/db');
 
 const PASSWORD = 'a long passphrase';
-const DOB = '1987-06-05';
 const ids = {};
 let server;
 let base;
 let hash;
-let dob;
 
 async function wipe() {
   await clearBattles(pool);
@@ -35,7 +32,6 @@ async function wipe() {
 before(async () => {
   ({ server, base } = await listen(app, HOST));
   hash = await hashPassword(PASSWORD);
-  dob = encryptDob(DOB, parseKey(process.env.DOB_ENC_KEY));
 });
 beforeEach(async () => {
   await wipe();
@@ -51,10 +47,10 @@ after(async () => {
 
 async function addUser(username, { rating = 1000, status = 'active', createdAt = new Date(), role = null } = {}) {
   const { rows: [u] } = await pool.query(
-    `INSERT INTO users (username, email, password_hash, dob_encrypted, age_gate_passed, terms_accepted_at,
+    `INSERT INTO users (username, email, password_hash, age_gate_passed, terms_accepted_at,
                         status, email_verified_at, elo_rating, created_at)
-     VALUES ($1, $2, $3, $4, true, now(), $5, now(), $6, $7) RETURNING id`,
-    [username, `mail${Object.keys(ids).length}@example.com`, hash, dob, status, rating, createdAt],
+     VALUES ($1, $2, $3, true, now(), $4, now(), $5, $6) RETURNING id`,
+    [username, `mail${Object.keys(ids).length}@example.com`, hash, status, rating, createdAt],
   );
   ids[username] = u.id;
   if (role) await pool.query('INSERT INTO user_roles (user_id, role_id) SELECT $1, id FROM roles WHERE key = $2', [u.id, role]);
@@ -451,14 +447,13 @@ test('q is escaped in the page', async () => {
   assert.ok(html.includes('&lt;script&gt;x'));
 });
 
-test('no email, date of birth, user id, battle id or account status in the page', async () => {
+test('no email, user id, battle id or account status in the page', async () => {
   await addUsers('Alice', 'Bob', 'Carol');
   const battles = [await fight('Alice', 'Bob'), await fight('Alice', 'Carol')];
   await pool.query("UPDATE users SET status = 'banned' WHERE id = $1", [ids.Carol]);
   const html = await page();
   assert.equal(rowsOf(html).length, 2);
   assert.doesNotMatch(html, /@example\.com/i);
-  assert.ok(!html.includes(DOB));
   for (const id of [...Object.values(ids), ...battles]) assert.ok(!html.includes(id));
   assert.doesNotMatch(text(html), /Carol|banned|suspended|deleted/i);
 });

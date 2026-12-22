@@ -8,7 +8,6 @@ const { app, HOST } = require('../index');
 const { pool } = require('../db');
 const youtube = require('../lib/youtube');
 const { hashPassword } = require('../lib/passwords');
-const { encryptDob, parseKey } = require('../lib/dob-crypto');
 const { Browser, listen } = require('./helpers/http');
 const { clearBattles } = require('./helpers/db');
 
@@ -58,10 +57,10 @@ after(async () => {
 
 async function addUser(username) {
   const { rows: [u] } = await pool.query(
-    `INSERT INTO users (username, email, password_hash, dob_encrypted, age_gate_passed, terms_accepted_at,
+    `INSERT INTO users (username, email, password_hash, age_gate_passed, terms_accepted_at,
                         status, email_verified_at)
-     VALUES ($1, $2, $3, $4, true, now(), 'active', now()) RETURNING id`,
-    [username, `${username.toLowerCase()}@example.com`, hash, encryptDob('2000-01-01', parseKey(process.env.DOB_ENC_KEY))],
+     VALUES ($1, $2, $3, true, now(), 'active', now()) RETURNING id`,
+    [username, `${username.toLowerCase()}@example.com`, hash],
   );
   return u.id;
 }
@@ -547,4 +546,11 @@ test('past the due date the notice and the refusal both say the due date has pas
   const a = await as('Alice');
   assert.match((await a.get(page(id))).html, /The due date has passed\./);
   assert.match((await direct(a, id, vid(1))).html, /The due date has passed\./);
+});
+
+test('S-B5 says how long the video must stay up: 7 days after the result', async () => {
+  const id = await battle();
+  const { html } = await (await as('Alice')).get(page(id));
+  assert.match(html, /Public or unlisted\. Keep it viewable until 7 days after the result\./);
+  assert.doesNotMatch(html, /until the battle is finalized/);
 });

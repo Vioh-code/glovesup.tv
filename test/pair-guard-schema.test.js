@@ -27,8 +27,8 @@ const migrate = (direction) => {
 };
 async function makeUser(username) {
   const { rows: [u] } = await pool.query(
-    `INSERT INTO users (username, email, password_hash, dob_encrypted, age_gate_passed, terms_accepted_at)
-     VALUES ($1, $2, 'x', '\\x00', true, now()) RETURNING id`,
+    `INSERT INTO users (username, email, password_hash, age_gate_passed, terms_accepted_at)
+     VALUES ($1, $2, 'x', true, now()) RETURNING id`,
     [username, `${username}@example.com`],
   );
   return u.id;
@@ -125,6 +125,7 @@ test('the pair index exists: least and greatest of the two players, then finaliz
 test('down refuses while any battle has a reason and changes nothing; without one it reverts cleanly; up reapplies', async () => {
   const id = await battleIn('finalized');
   await setReason(id, 'pair_battle_limit');
+  migrate('down'); // dob and last login sits on top
   assert.throws(() => migrate('down'), /unrated battles exist \(1\)/);
   const { rows: still } = await pool.query("SELECT 1 FROM pgmigrations WHERE name = '1801440000000_elo_pair_guard'");
   assert.equal(still.length, 1);
@@ -145,6 +146,7 @@ test('down refuses while any battle has a reason and changes nothing; without on
 
 test('up is safe over existing battles: every row starts with null and passes the CHECK', async () => {
   await clearBattles(pool);
+  migrate('down'); // dob and last login sits on top
   migrate('down');
   for (const s of ['proposed', 'judging', 'finalized', 'forfeited', 'voided']) {
     await pool.query(

@@ -18,7 +18,6 @@ const panel = require('../lib/panel');
 const judging = require('../lib/judging');
 const { applyForfeit } = require('../lib/forfeit');
 const { hashPassword } = require('../lib/passwords');
-const { encryptDob, parseKey } = require('../lib/dob-crypto');
 const { reviewKey } = require('../lib/callouts');
 const { Browser, listen } = require('./helpers/http');
 const { clearBattles } = require('./helpers/db');
@@ -55,10 +54,10 @@ after(async () => {
 
 async function addUser(username, role = null) {
   const { rows: [u] } = await pool.query(
-    `INSERT INTO users (username, email, password_hash, dob_encrypted, age_gate_passed, terms_accepted_at,
+    `INSERT INTO users (username, email, password_hash, age_gate_passed, terms_accepted_at,
                         status, email_verified_at)
-     VALUES ($1, $2, $3, $4, true, now(), 'active', now()) RETURNING id`,
-    [username, `${username.toLowerCase()}@example.com`, hash, encryptDob('2000-01-01', parseKey(process.env.DOB_ENC_KEY))],
+     VALUES ($1, $2, $3, true, now(), 'active', now()) RETURNING id`,
+    [username, `${username.toLowerCase()}@example.com`, hash],
   );
   ids[username] = u.id;
   if (role) await pool.query('INSERT INTO user_roles (user_id, role_id) SELECT $1, id FROM roles WHERE key = $2', [u.id, role]);

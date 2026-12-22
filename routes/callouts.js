@@ -18,6 +18,8 @@
 //   check again under the pair's advisory lock. Lock order: battle row
 //   (withBattle) first when there is one, then the pair lock.
 // - R1 and R2 only warn here (S-B1 review, S-B2, S-B6); applyResult() decides.
+// - popular vote is not built: parseCalloutForm refuses it at review, Send and
+//   edit, and accept refuses a stored one (409, it stays proposed).
 // Every state change is one UPDATE whose WHERE clause carries all of its
 // conditions (status proposed, not expired, actor, and for accept the terms
 // version the opponent saw). Zero rows updated means refuse with 409.
@@ -25,7 +27,7 @@ const express = require('express');
 const { pool } = require('../db');
 const { requireLogin } = require('../lib/auth');
 const { notFound: notFoundPage } = require('../lib/web');
-const { parseCalloutForm, eloBandOk, withinEloBand, timeLeft, reviewKey } = require('../lib/callouts');
+const { NO_POPULAR, parseCalloutForm, eloBandOk, withinEloBand, timeLeft, reviewKey } = require('../lib/callouts');
 const elo = require('../lib/elo');
 const { LABELS: labels } = require('../lib/labels');
 const {
@@ -52,6 +54,7 @@ const TERMS_CHANGED = 'The terms changed. Review them again.';
 const OPEN_ELO = 'You already have an ELO call out or battle with this player. Finish it first, or pick Just for fun.';
 const STACKED_ACCEPT = "You two already have an ELO battle in play. This call out can't be accepted until it ends. "
   + 'You can decline it, and the sender can cancel it or change it to Just for fun.';
+const POPULAR_ACCEPT = `${NO_POPULAR} You can decline this call out, and the sender can change it to Official judges or cancel it.`;
 const UNREVIEWED = 'You changed the terms after Review. Check them below and send again.';
 // A repeat of the same Send within this window is the same click (double-click
 // or resubmit), so it lands on the call out already made instead of a copy.
@@ -343,7 +346,7 @@ function calloutRoutes() {
     if (b.status !== 'proposed') return refuse(res, b.id, 'edit').catch(next);
     return renderForm(req, res, 200, {
       edit: editLocals(b),
-      values: { scoring: b.scoring, judging: b.judging, submission_days: String(b.submission_days) },
+      values: { scoring: b.scoring, judging: 'official', submission_days: String(b.submission_days) },
     });
   });
 
@@ -413,6 +416,7 @@ function calloutRoutes() {
         if (now.status === 'proposed' && await judgeBar(now.scoring, now.challenger_user_id, now.opponent_user_id)) {
           return 'barred';
         }
+        if (now.status === 'proposed' && now.judging === 'popular') return 'popular';
         if (now.status === 'proposed' && now.scoring === 'elo') {
           const { rows: [r] } = await client.query(
             `SELECT (SELECT elo_rating FROM users WHERE id = $1) AS c, (SELECT elo_rating FROM users WHERE id = $2) AS o`,
@@ -441,6 +445,7 @@ function calloutRoutes() {
         return 'accepted';
       });
       if (out === 'barred') return forbidden(res, JUDGE_ACCEPT);
+      if (out === 'popular') return fail(res, 409, REFUSED.accept.heading, POPULAR_ACCEPT, `/callouts/${b.id}`);
       if (out === 'outOfBand') return fail(res, 409, REFUSED.accept.heading, OUT_OF_BAND_ACCEPT, `/callouts/${b.id}`);
       if (out === 'stacked') return fail(res, 409, REFUSED.accept.heading, STACKED_ACCEPT, `/callouts/${b.id}`);
       if (out === 'accepted') return res.redirect(303, `/callouts/${b.id}`);

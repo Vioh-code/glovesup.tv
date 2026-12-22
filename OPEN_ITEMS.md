@@ -21,18 +21,16 @@ Placeholders to fill in:
 - `[date]` (Last updated, on Terms and Privacy): `views/legal.ejs`.
 
 Must be true before these go live:
-- Date of birth is checked, then discarded. Today it is stored encrypted and the CHECK `users_live_account_fields` requires it. Needs a signup change, a migration that erases the stored dates, and the F-A1 and data model docs updated (they still say stored).
-- Last login is recorded. Not built.
+- Done in code: date of birth is checked, then discarded, and last login is recorded (PR #29). See the date of birth section for the production steps.
 - Email works: verification at signup, and a way to email everyone about major changes. No email code exists.
-- Accounts can be deleted within 30 days of a request. No tool exists; needs at least a tested manual procedure. The schema blocks parts of it today: `submissions.youtube_url`, `video_id` and `title_snapshot` are NOT NULL, a judgment with only a review video must keep it (CHECK `judgments_reason_required`), and `users.age_gate_passed` is NOT NULL. It also has to forfeit open battles, cancel open call outs, and take the user off judge panels.
+- Accounts can be deleted within 30 days of a request. No tool exists; needs at least a tested manual procedure. The schema blocks parts of it today: `submissions.youtube_url`, `video_id` and `title_snapshot` are NOT NULL, and a judgment with only a review video must keep it (CHECK `judgments_reason_required`). It also has to forfeit open battles, cancel open call outs, and take the user off judge panels.
 - Backups are deleted after 30 days. No schedule found; `~/backups` on the Linode is written by hand and nothing removes old dumps.
 - Admins can warn, void, suspend and ban, and answer appeals. No screens; needs at least a written manual procedure. A reversal also needs two admins (01-feature-spec, ELO), and its math is open (F-H6).
 - Done: Nginx access logs rotate daily, 14 kept (Matt checked on the Linode, Dec 22, 2026).
 
 Also open:
+- Launch prep: review all content pages (Rules, About, Terms, Privacy) for placeholders and untrue statements before deploys are re-enabled.
 - The contact details (iamvioh@gmail.com, Discord vioh) are temporary. They live in `views/partials/contact.ejs`.
-- S-B5 still says a video "must stay up until the battle is finalized" (`views/submit-video.ejs`). The rule is now 7 days after the result.
-- S-B1 still offers Popular vote, which is not built: the battle never gets a result unless someone forfeits. The Rules page leaves it out.
 - Legal review of the Terms and Privacy text, above all minors, prizes and liability.
 
 ## Blockers for public leaderboards
@@ -90,7 +88,20 @@ Also open:
 - ELO is live in production since Nov 30, 2026 (slice 2d), but no ELO battle exists there yet: the stake, the accept band recheck, the rating moves at finalize and forfeit, and the rating line are untested in production. Testing needs the same accounts as the judging flow (below).
 - No judge role is granted in production yet. The judge panel (S-B4 section, S-J1 Judging, the S-M1 judge request item, the ELO bar for judges) and the judging flow from slice 2c-2 (S-J2 pick and reason, recusal, finalize, the outcome card, the S-M1 "Judge this battle" item) are untested in production. Testing it needs a verified judge account and a second verified player account, created and verified by hand, only when Matt says so.
 - The Linode has 20 pending OS updates (3 security) and shows "System restart required" (Dec 2, 2026). Do the updates and the reboot in the Dec 7, 2026 monthly update session, then confirm the worker cron still fires (a new heartbeat in `/var/log/glovesup/worker.log`).
-- The production DOB_ENC_KEY is stored in Matt's password manager. Losing it loses every stored DOB.
+- `DOB_ENC_KEY` is not used by the code since slice/dob-last-login. Destroy the production key (Linode `.env`, then Matt's password manager) only after that deploy is verified and Matt has decided not to roll back: the old code will not start without a key. See the next section.
+
+## Date of birth and last login (F-A1, F-A2), slice/dob-last-login: built Dec 22, 2026, not deployed
+Migration `1802304000000_dob_last_login` drops `users.dob_encrypted` and adds `users.last_login_at`. Registration fails (500, nothing saved) between the migration and the deploy; accepted (Matt, Dec 22). To roll back, run the migration `down` before reverting the code.
+- **Delete every database dump made before this migration within 30 days of running it on production** (`~/backups` on the Linode, and any copies elsewhere). They still hold the encrypted dates of birth. Production migration date: [not run yet]. Delete by: [that date + 30 days].
+- **Check whether Linode's own backup service is on for the server.** Its images would hold both the database and `.env` with the key, so they must expire or be deleted too.
+- After the migration, run `VACUUM FULL users` on production: Postgres keeps the dropped bytes in the table file until then.
+- If an older dump is ever restored, run the migrations before starting the app. That erases the dates again.
+
+## Judge video access (F-C3, F-C4, F-C2): done, merged Dec 22, 2026 (PR #28, c435a28)
+Built: declined, recused, replaced and unanswered judges, revoked judges, and the panel of a forfeited battle no longer get the battle videos on S-J2 (`videosFor()` in `lib/judging.js`). No migration, no Linode steps.
+- Popular vote (F-C2) is no longer offered on S-B1, and the server refuses it at review, Send, edit and accept. The popular vote slice turns it back on: `JUDGING` in `lib/callouts.js`, the accept check in `routes/callouts.js`, the S-B1 option. A battle accepted with it earlier would get no result without a forfeit; production has none: checked Dec 22, 2026 (21:27 UTC), 0 battles of any kind. Closed.
+- **Before slice/content-pages merges**, its Rules page must match this slice: "Judges drawn for the battle" may not watch; only judges who accepted may, once both videos are in (Q1). The Privacy page says the same ("Judges drawn for the battle"). The 7-day rule must read the same in Rules, S-B5 and 01-feature-spec (Q6); expect a small merge conflict in the spec.
+- A judge who opened a video before leaving the panel can keep its YouTube link. The app cannot take that back.
 
 ## Slice 2a (call outs): done, live Nov 24, 2026 (PR #7)
 Built: S-B1, S-B2, S-B3, S-M1 call out parts; F-C1, F-C2 (1v1 only). Migration 1796256000000_battles ran on the Linode Nov 24. Open decisions from this slice moved to "Decisions still open". Known gaps left:
@@ -99,7 +110,7 @@ Built: S-B1, S-B2, S-B3, S-M1 call out parts; F-C1, F-C2 (1v1 only). Migration 1
 - Rules not enforced yet because their tables do not exist: blocked users cannot call out the blocker (blocks), call out emails (F-H7), audit log rows for call out actions (F-H3). Judges barred from ELO call outs is enforced from slice 2c-1.
 - Expiry: the worker expires call outs every minute (worker slice). Actions still refuse a call out past `expires_at`, and page loads still mark past-due call outs expired, so a page is never a minute behind. An expired call out sorts on Past by `expires_at`.
 - S-B2 "Your opponent" card shows the rating only. Battles, record and View profile wait for user stats (F-F2) and the profile slice. The wireframe's "Accepting draws three judges at random" hint is back from slice 2c-1 (Official judges only).
-- Header nav clipped at phone width (375 px, LEADERBOARDS cut off): fixed Dec 21, 2026 (fix/phone-layout, PR #27, merged at 04e20ee). At 810 px and below the nav sits on its own row under the logo, and its links wrap when they do not fit. Every link fits on one line above that, for visitors, members and judges.
+- Header nav clipped at phone width (375 px, LEADERBOARDS cut off): fixed Dec 21, 2026 (fix/phone-layout, PR #27 merged at 04e20ee). At 810 px and below the nav sits on its own row under the logo, and its links wrap when they do not fit. Every link fits on one line above that, for visitors, members and judges.
 
 ## Slice 2b (submit videos): done, live Nov 25, 2026 (PR #9)
 Built: S-B5, S-B2 Battle status card, S-M1 "Submit your video"; F-C3 (1v1). Migration 1797120000000_submissions ran on the Linode Nov 25 after a backup (indexes and constraints checked). Open decisions from this slice moved to "Decisions still open". Known gaps left:

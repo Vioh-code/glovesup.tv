@@ -44,9 +44,15 @@ async function columnExists(table, column) {
   return rows.length > 0;
 }
 
-test('elo pair guard, elo ledger, worker, judgments, judge panel, submissions, battles, session and users migrations each revert cleanly, then reapply', async () => {
+test('dob and last login, elo pair guard, elo ledger, worker, judgments, judge panel, submissions, battles, session and users migrations each revert cleanly, then reapply', async () => {
   migrate('up');
   await clearBattles(pool);
+  assert.ok(await columnExists('users', 'last_login_at'));
+  assert.ok(!(await columnExists('users', 'dob_encrypted')));
+  migrate('down'); // dob and last login: users.last_login_at goes, users.dob_encrypted comes back
+  assert.ok(!(await columnExists('users', 'last_login_at')));
+  assert.ok(await columnExists('users', 'dob_encrypted'));
+
   assert.ok(await columnExists('battles', 'elo_unrated_reason'));
   migrate('down'); // elo pair guard: battles.elo_unrated_reason, its check, the pair index
   assert.ok(!(await columnExists('battles', 'elo_unrated_reason')));
@@ -129,11 +135,12 @@ test('the submissions migration backfills one slot per accepted 1v1 battle', asy
   await clearBattles(pool);
   await pool.query("DELETE FROM users WHERE username IN ('mig_a', 'mig_b')");
   const { rows: [a] } = await pool.query(
-    `INSERT INTO users (username, email, password_hash, dob_encrypted, age_gate_passed, terms_accepted_at)
-     VALUES ('mig_a', 'mig_a@example.com', 'x', '\\x00', true, now()) RETURNING id`);
+    `INSERT INTO users (username, email, password_hash, age_gate_passed, terms_accepted_at)
+     VALUES ('mig_a', 'mig_a@example.com', 'x', true, now()) RETURNING id`);
   const { rows: [b] } = await pool.query(
-    `INSERT INTO users (username, email, password_hash, dob_encrypted, age_gate_passed, terms_accepted_at)
-     VALUES ('mig_b', 'mig_b@example.com', 'x', '\\x00', true, now()) RETURNING id`);
+    `INSERT INTO users (username, email, password_hash, age_gate_passed, terms_accepted_at)
+     VALUES ('mig_b', 'mig_b@example.com', 'x', true, now()) RETURNING id`);
+  migrate('down'); // dob and last login
   migrate('down'); // elo pair guard
   migrate('down'); // elo ledger
   migrate('down'); // worker
@@ -168,11 +175,12 @@ test('the judge panel migration moves accepted battles to awaiting_panel, and do
   await clearBattles(pool);
   await pool.query("DELETE FROM users WHERE username IN ('mig_a', 'mig_b')");
   const { rows: [a] } = await pool.query(
-    `INSERT INTO users (username, email, password_hash, dob_encrypted, age_gate_passed, terms_accepted_at)
-     VALUES ('mig_a', 'mig_a@example.com', 'x', '\\x00', true, now()) RETURNING id`);
+    `INSERT INTO users (username, email, password_hash, age_gate_passed, terms_accepted_at)
+     VALUES ('mig_a', 'mig_a@example.com', 'x', true, now()) RETURNING id`);
   const { rows: [b] } = await pool.query(
-    `INSERT INTO users (username, email, password_hash, dob_encrypted, age_gate_passed, terms_accepted_at)
-     VALUES ('mig_b', 'mig_b@example.com', 'x', '\\x00', true, now()) RETURNING id`);
+    `INSERT INTO users (username, email, password_hash, age_gate_passed, terms_accepted_at)
+     VALUES ('mig_b', 'mig_b@example.com', 'x', true, now()) RETURNING id`);
+  migrate('down'); // dob and last login
   migrate('down'); // elo pair guard
   migrate('down'); // elo ledger
   migrate('down'); // worker
@@ -189,6 +197,7 @@ test('the judge panel migration moves accepted battles to awaiting_panel, and do
   const status = async (id) => (await pool.query('SELECT status FROM battles WHERE id = $1', [id])).rows[0].status;
   assert.equal(await status(acc.id), 'awaiting_panel');
   assert.equal(await status(prop.id), 'proposed');
+  migrate('down'); // dob and last login
   migrate('down'); // elo pair guard
   migrate('down'); // elo ledger
   migrate('down'); // worker
@@ -199,4 +208,47 @@ test('the judge panel migration moves accepted battles to awaiting_panel, and do
   migrate('up');
   await pool.query('DELETE FROM battles');
   await pool.query("DELETE FROM users WHERE username IN ('mig_a', 'mig_b')");
+});
+
+// slice/dob-last-login: up erases every stored date and keeps the accounts.
+// Down cannot restore dates: live accounts get a one-byte placeholder so the
+// old CHECK holds and the old code works; deleted accounts stay null.
+test('the dob migration erases stored dates and keeps accounts; down and up again work with accounts present', async () => {
+  const wipe = () => pool.query("DELETE FROM users WHERE username IN ('mig_live', 'mig_deleted', 'mig_x')");
+  migrate('up');
+  await clearBattles(pool);
+  await wipe();
+  migrate('down');
+  await pool.query(
+    `INSERT INTO users (username, email, password_hash, dob_encrypted, age_gate_passed, terms_accepted_at, elo_rating)
+     VALUES ('mig_live', 'mig_live@example.com', 'x', '\\x01020304', true, now(), 1016)`);
+  await pool.query("INSERT INTO users (username, age_gate_passed, status) VALUES ('mig_deleted', true, 'deleted')");
+  const read = async () => (await pool.query("SELECT * FROM users WHERE username LIKE 'mig\\_%' ORDER BY username DESC")).rows;
+
+  migrate('up');
+  assert.ok(!(await columnExists('users', 'dob_encrypted')), 'the dates are gone');
+  let [live, deleted] = await read();
+  assert.equal(live.email, 'mig_live@example.com');
+  assert.equal(live.elo_rating, 1016);
+  assert.equal(live.last_login_at, null);
+  assert.equal(deleted.status, 'deleted');
+  await assert.rejects(
+    pool.query("INSERT INTO users (username, age_gate_passed) VALUES ('mig_x', true)"),
+    { code: '23514', constraint: 'users_live_account_fields' }, 'the other live account fields are still required',
+  );
+
+  migrate('down');
+  [live, deleted] = await read();
+  assert.deepEqual(live.dob_encrypted, Buffer.from([0]), 'a placeholder, not the date');
+  assert.equal(deleted.dob_encrypted, null);
+  await assert.rejects(
+    pool.query(`INSERT INTO users (username, email, password_hash, age_gate_passed, terms_accepted_at)
+                VALUES ('mig_x', 'mig_x@example.com', 'x', true, now())`),
+    { code: '23514', constraint: 'users_live_account_fields' }, 'the original CHECK is back',
+  );
+  await pool.query("UPDATE users SET elo_rating = 1000 WHERE username = 'mig_live'"); // old rows stay writable
+
+  migrate('up');
+  assert.equal((await read()).length, 2);
+  await wipe();
 });

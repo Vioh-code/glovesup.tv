@@ -1,6 +1,6 @@
 <%- include('partials/top', { title: 'Judge this battle' }) %>
   <%# S-J2 Judging (F-C4). Layout: wireframes/pages/score.html
-      Only the judge's own assignment. Both videos once locked; the pick, then a typed reason, a YouTube
+      Only the judge's own assignment. Both videos while the judge may watch (judging.videosFor); the pick, then a typed reason, a YouTube
       review video, or both. No JavaScript: the reason fields always show, and Check link posts the form
       and the server shows the preview. Submit checks the review video with YouTube again. Submitting
       locks the judgment. Co-judges' picks and reasons show only after finalize (the outcome card). %>
@@ -17,10 +17,10 @@
 <% if (!outcome && a.score_due_at && (a.status === 'accepted')) { %><%- include('partials/time-left', { t: timeLeft(a.score_due_at), due: a.score_due_at, suffix: 'to judge' }) %><% } %>
       </div>
 
-<% if (ctx.videos) { %>
+<% if (videos) { %>
       <div class="video-pair">
-        <div><% if (ctx.videos.challenger) { %><%- include('partials/video', { v: ctx.videos.challenger, label: b.challenger_name }) %><% } %></div>
-        <div><% if (ctx.videos.opponent) { %><%- include('partials/video', { v: ctx.videos.opponent, label: b.opponent_name }) %><% } %></div>
+        <div><% if (videos.challenger) { %><%- include('partials/video', { v: videos.challenger, label: b.challenger_name }) %><% } %></div>
+        <div><% if (videos.opponent) { %><%- include('partials/video', { v: videos.opponent, label: b.opponent_name }) %><% } %></div>
       </div>
 <% } %>
 
