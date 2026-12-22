@@ -34,14 +34,21 @@ test('form: a good ELO call out passes and the username is trimmed', () => {
   assert.deepEqual(r.values, { opponent: 'Rival_1', kind: 'single', scoring: 'elo', judging: 'official', submission_days: 5 });
 });
 
-test('form: Just for fun may use popular vote or official judges', () => {
-  assert.deepEqual(c.parseCalloutForm({ ...good, scoring: 'fun', judging: 'popular' }).errors, []);
+const NO_POPULAR = "Popular vote isn't available yet. Pick Official judges.";
+
+test('form: Just for fun uses official judges; popular vote is refused until it is built', () => {
   assert.deepEqual(c.parseCalloutForm({ ...good, scoring: 'fun', judging: 'official' }).errors, []);
+  assert.deepEqual(c.parseCalloutForm({ ...good, scoring: 'fun', judging: 'popular' }).errors, [NO_POPULAR]);
 });
 
-test('form: ELO with popular vote is refused', () => {
-  const r = c.parseCalloutForm({ ...good, judging: 'popular' });
-  assert.deepEqual(r.errors, ['ELO battles must use official judges.']);
+test('form: ELO with popular vote is refused with the same message', () => {
+  assert.deepEqual(c.parseCalloutForm({ ...good, judging: 'popular' }).errors, [NO_POPULAR]);
+});
+
+test('form: a missing or unknown judging value is refused', () => {
+  for (const judging of [undefined, '', 'coin toss', ['official']]) {
+    assert.deepEqual(c.parseCalloutForm({ ...good, judging }).errors, ['Pick Official judges.'], String(judging));
+  }
 });
 
 test('form: due days must be 3, 5 or 7', () => {

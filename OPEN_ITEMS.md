@@ -72,6 +72,7 @@ All 46 screens are drawn in the wireframe package (index.html and pages/). The w
 
 ## Judge video access (F-C3, F-C4, F-C2), Dec 22, 2026: slice/judge-video-access
 Built: declined, recused, replaced and unanswered judges, revoked judges, and the panel of a forfeited battle no longer get the battle videos on S-J2 (`videosFor()` in `lib/judging.js`). No migration, no Linode steps.
+- Popular vote (F-C2) is no longer offered on S-B1, and the server refuses it at review, Send, edit and accept. The popular vote slice turns it back on: `JUDGING` in `lib/callouts.js`, the accept check in `routes/callouts.js`, the S-B1 option. Battles accepted with it earlier still get no result without a forfeit; check production for any (the SELECT is in the pull request).
 - **Before slice/content-pages merges**, its Rules page must match this slice: "Judges drawn for the battle" may not watch; only judges who accepted may, once both videos are in (Q1). The Privacy page says the same ("Judges drawn for the battle"). The 7-day rule must read the same in Rules, S-B5 and 01-feature-spec (Q6); expect a small merge conflict in the spec.
 - A judge who opened a video before leaving the panel can keep its YouTube link. The app cannot take that back.
 

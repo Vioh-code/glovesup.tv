@@ -242,11 +242,11 @@ test('ELO call out: opponent exactly 400 away is allowed, 401 is refused', async
 test('Just for fun ignores the band and stores elo_band_ok as null', async () => {
   await pool.query('UPDATE users SET elo_rating = 2000 WHERE id = $1', [ids.bob]);
   const b = await as('Alice');
-  const r = await send(b, 'Bob', { scoring: 'fun', judging: 'popular' });
+  const r = await send(b, 'Bob', { scoring: 'fun' });
   assert.equal(r.status, 303);
   const row = (await pool.query('SELECT * FROM battles')).rows[0];
   assert.equal(row.elo_band_ok, null);
-  assert.equal(row.judging, 'popular');
+  assert.equal(row.judging, 'official');
 });
 
 test('ELO with popular vote, bad due days and team format are refused', async () => {
@@ -256,6 +256,60 @@ test('ELO with popular vote, bad due days and team format are refused', async ()
     assert.equal(r.status, 400, JSON.stringify(bad));
   }
   assert.equal(await count(), 0);
+});
+
+// --- Popular vote is not built yet (slice judge-video-access) ---
+
+const NO_POPULAR = /Popular vote isn&#39;t available yet\. Pick Official judges\./;
+
+test('popular vote is refused with 400 on review, Send, edit review and Save; nothing is saved', async () => {
+  const alice = await as('Alice');
+  const id = await callout('alice', 'carol');
+  const before = await battle(id);
+  for (const scoring of ['fun', 'elo']) {
+    for (const [p, opponent] of [['/callouts/review', 'Bob'], ['/callouts', 'Bob'], [`/callouts/${id}/review`, 'Carol'], [`/callouts/${id}`, 'Carol']]) {
+      const r = await alice.post(p, { ...withReview(opponent, { scoring, judging: 'popular' }), opponent, _csrf: alice.token });
+      assert.equal(r.status, 400, `${scoring} ${p}`);
+      assert.match(r.html, NO_POPULAR, `${scoring} ${p}`);
+    }
+  }
+  assert.equal(await count(), 1);
+  assert.deepEqual(await battle(id), before);
+});
+
+test('the create and edit forms offer Official judges only, preselected, also on a stored popular vote call out', async () => {
+  const alice = await as('Alice');
+  const id = await callout('alice', 'bob', { judging: 'popular' });
+  for (const p of ['/callouts/new', `/callouts/${id}/edit`]) {
+    const r = await alice.get(p);
+    assert.equal(r.status, 200, p);
+    assert.match(r.html, /name="judging" value="official" checked/, p);
+    assert.doesNotMatch(r.html, /value="popular"|Popular vote/, p);
+  }
+});
+
+test('a stored popular vote call out: Accept is refused with 409 and it stays proposed, with no slot', async () => {
+  const id = await callout('alice', 'bob', { judging: 'popular' });
+  const r = await accept(await as('Bob'), id);
+  assert.equal(r.status, 409);
+  assert.match(r.html, /Popular vote isn&#39;t available yet/);
+  assert.equal((await battle(id)).status, 'proposed');
+  assert.equal((await pool.query('SELECT 1 FROM battle_slots')).rowCount, 0);
+});
+
+test('a stored popular vote call out can be edited to Official judges and accepted, declined or cancelled', async () => {
+  const [alice, bob] = [await as('Alice'), await as('Bob')];
+  const one = await callout('alice', 'bob', { judging: 'popular' });
+  assert.equal((await alice.post(`/callouts/${one}`, { ...withReview('Bob', { scoring: 'fun' }), _csrf: alice.token })).status, 303);
+  assert.equal((await battle(one)).judging, 'official');
+  assert.equal((await accept(bob, one)).status, 303);
+  assert.equal((await battle(one)).status, 'awaiting_panel');
+  const two = await callout('alice', 'bob', { judging: 'popular' });
+  assert.equal((await bob.post(`/callouts/${two}/decline`, { _csrf: bob.token })).status, 303);
+  assert.equal((await battle(two)).status, 'declined');
+  const three = await callout('alice', 'bob', { judging: 'popular' });
+  assert.equal((await alice.post(`/callouts/${three}/cancel`, { _csrf: alice.token })).status, 303);
+  assert.equal((await battle(three)).status, 'cancelled');
 });
 
 // --- Who can see and act (S-B2) ---
@@ -380,12 +434,12 @@ test('edit changes the terms but not the opponent or the 72-hour clock', async (
   const before = await battle(id);
   const alice = await as('Alice');
   const r = await alice.post(`/callouts/${id}`, {
-    ...withReview('Bob', { scoring: 'fun', judging: 'popular', submission_days: '3' }), opponent: 'Carol', _csrf: alice.token,
+    ...withReview('Bob', { scoring: 'fun', submission_days: '3' }), opponent: 'Carol', _csrf: alice.token,
   });
   assert.equal(r.status, 303);
   const after = await battle(id);
   assert.equal(after.opponent_user_id, ids.bob);
-  assert.equal(after.judging, 'popular');
+  assert.equal(after.scoring, 'fun');
   assert.equal(after.submission_days, 3);
   assert.equal(after.expires_at.getTime(), before.expires_at.getTime());
   assert.ok(after.updated_at > before.updated_at);
