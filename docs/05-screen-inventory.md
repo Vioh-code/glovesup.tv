@@ -6,12 +6,12 @@ Last updated: Dec 22, 2026 (register form age notice). Owner: Matt.
 ## Conventions (read first)
 - Screen IDs use the `S-` prefix (example: `S-B1`). Feature IDs use `F-` (example: `F-B1` is Create team; `S-B1` is Create call out).
 - `†` marks a detail inferred and not yet confirmed.
-- V1 has 46 screens in 6 areas. Staff and judge areas appear only for people who hold those roles. Visitors stay in the public screens until they register or log in; members then work from the dashboard.
+- V1 has 48 screens in 6 areas. Staff and judge areas appear only for people who hold those roles. Visitors stay in the public screens until they register or log in; members then work from the dashboard.
 - Wireframes and the themed HTML for the key screens live in the wireframe package. Layout comes from the wireframe; behavior comes from 01-feature-spec.
 
 ## Design rules
 - **Dropdowns over typing.** Use a dropdown or toggle whenever the answer comes from a fixed set: due date (3, 5 or 7 days), format, scoring, judging type, sort, filters, social link platform. Typed text only for names, bio, passwords, messages, reasons, URLs and search.
-- **Navigation.** Member nav: Dashboard, Battles (opens S-B3 My battles), Teams, Leaderboards. Visitor nav: Battle log, Teams, Leaderboards. Judge nav adds Judging. Staff nav: Cases, Moderation, Users, Audit log.
+- **Navigation.** Member nav: Dashboard, Battles (opens S-B3 My battles), Leaderboards. Visitor nav: Leaderboards. Judge nav adds Judging. Teams (both navs) and Battle log (visitors) are added back when those screens are built (Matt, Dec 22, 2026). Footer, on every page: Rules, About, Terms, Privacy. Staff nav: Cases, Moderation, Users, Audit log.
 - Staff, judge and settings screens use the same layout, navigation and form styles as the member screens.
 
 ```mermaid
@@ -42,8 +42,10 @@ Visitors can reach all of these without logging in. Battle detail is the most im
 | S-P10 | Log in | Email or username, password, and a Keep me logged in checkbox, then an MFA code step when the account has MFA. Lockout message after repeated failures. Every failed login shows the same message | F-A2, F-A3 |
 | S-P11 | Forgot and reset password | Request form, then the reset form behind the emailed link | F-A2 |
 | S-P12 | Locked-out help | Ticket form for people who cannot log in or lost their MFA device † | F-G4 |
-| S-P13 | Legal pages | Terms of Service, Privacy Policy, community guidelines, linked from the footer and the register screen | F-A1 |
+| S-P13 | Legal pages | Terms of Service (`/terms`) and Privacy Policy (`/privacy`), linked from the footer and the register screen. The conduct rules are section 2 of the Terms; there is no separate community guidelines page (Matt, Dec 22, 2026) | F-A1 |
 | S-P14 | Error pages | Not found, no access, and maintenance | All |
+| S-P15 | Rules and how it works | `/rules`: call outs, videos, judging, forfeits, ratings, who can see what, reporting a problem, and the flashing lights warning. States the rules as built, so it changes in the same commit as a rule it describes. Not drawn; uses the S-P13 layout | F-C1, F-C3, F-C4, F-C5, F-C6 |
+| S-P16 | About | `/about`: what GlovesUP is, its purpose, 13 and older, contact. Not drawn; uses the S-P13 layout | - |
 
 ## Member and account screens (10)
 | ID | Screen | What it holds | Features |

@@ -297,15 +297,16 @@ When a user deletes their account, every identifying field is removed and battle
 | Email, password hash, last login, MFA secrets, sessions | Hard delete | Identifies the person |
 | Avatar, bio, social links, profile settings, blocks | Hard delete | Personal content |
 | Username and Glover name | Replace with Hung Up placeholder | History needs a name to show |
-| Battles, slots, judgments, scores | Keep | Battle history preservation |
-| Submissions (link, title, thumbnail) | Keep † | Part of the battle record. A dead link shows the gravestone |
+| Battles, slots, judgments (pick, typed reason), scores | Keep | Battle history preservation |
+| Judge review videos (link, id) | Remove (Matt, Dec 22, 2026) | Can identify the person |
+| Submissions (link, video id, title, thumbnail) | Remove these fields, keep the row (Matt, Dec 22, 2026) | Can identify the person. The row keeps the battle record whole |
 | ELO ledger | Keep | Ratings stay consistent. The account leaves leaderboards |
 | Team memberships | End the membership, keep the row | Team history stays readable |
 | Audit log | Keep, personal values redacted from before/after † | Oversight needs the trail |
 | Case records the user opened | Keep, personal text redacted † | Staff need the outcome |
-| Backups | Deletion is complete once the backup retention window passes † | Backups cannot be edited |
+| Backups | Deleted after 30 days (Matt, Dec 22, 2026). Deletion is complete then | Backups cannot be edited |
 
 Before anonymizing, the system checks:
 1. A team owner must first transfer the team or delete it. An owner cannot leave with other members still in the team.
-2. Battles still in progress are forfeited so opponents are not left waiting †.
+2. Battles still in progress are forfeited so opponents are not left waiting (Matt, Dec 22, 2026).
 3. An admin confirms the deletion in the data request case, and the confirmation is audit-logged (F-H4).

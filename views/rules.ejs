@@ -1,0 +1,106 @@
+<%- include('partials/top', { title: 'Rules and how it works' }) %>
+  <%# S-P15 Rules. Not drawn in the wireframes; uses the legal page layout. Describes the rules as coded
+      (01-feature-spec, Business rules): change this page in the same commit as a rule it states. %>
+  <main class="page">
+    <div class="container container--sm" style="max-width:var(--content-max-width)">
+      <div class="page-head"><div><h1>Rules and how it works</h1></div></div>
+      <article class="card prose">
+        <p>GlovesUP is for glovers aged 13 and older. Call someone out, both submit a video, and three judges pick the winner.</p>
+        <div class="notice notice--warn" id="flashing-lights">
+          <div class="notice__title">Flashing lights warning</div>
+          Gloving videos contain flashing lights and fast-moving patterns. They may trigger seizures in people with photosensitive epilepsy, even people who have never had one. If you or your family have a history of seizures, talk to a doctor before watching. Stop right away if you feel dizzy, sick or confused, or your vision changes. If someone has a seizure, get medical help.
+        </div>
+
+        <h2>1. Call someone out</h2>
+        <ul>
+          <li>You need a verified email to send or accept a call out.</li>
+          <li>Battles are one on one. You call out a player by username.</li>
+          <li>Choose <strong>ELO</strong>, which can change ratings, or <strong>Just for fun</strong>, which never does.</li>
+          <li>Choose how long you both get to submit videos: 3, 5 or 7 days after the call out is accepted.</li>
+          <li>Your opponent has 72 hours to accept or decline. After that, the call out expires.</li>
+          <li>You can edit or cancel your call out until it is accepted. After that, the terms are locked.</li>
+        </ul>
+        <h3>For ELO battles</h3>
+        <ul>
+          <li>Your ratings must be within 400 points of each other when the call out is sent and when it is accepted.</li>
+          <li>You and the same opponent can have only one ELO call out or battle open at a time.</li>
+          <li>Judges can't compete in ELO battles.</li>
+        </ul>
+
+        <h2>2. Submit your video</h2>
+        <ul>
+          <li>Submit a YouTube link. The video must be public or unlisted, with embedding turned on.</li>
+          <li>You can replace or remove your video until the due date, or until both videos are in. Then both are locked.</li>
+          <li><strong>Keep your video viewable until 7 days after the result.</strong> Don't delete it, make it private or turn off embedding before then. If it goes down before the result, the judges may have to decide without seeing it, and you can't swap in another once both are locked.</li>
+          <li>If only one player submits by the due date, the other player forfeits.</li>
+          <li>If nobody submits, the battle is void. Nobody wins, and ratings don't change.</li>
+        </ul>
+
+        <h2>3. Judging</h2>
+        <ul>
+          <li>Three judges are drawn at random. Players can't choose them, and nobody can judge their own battle.</li>
+          <li>Each judge has 48 hours to accept. If there aren't enough judges available, the battle waits.</li>
+          <li>Judging starts when both videos are in and three judges have accepted. Judges then have 5 days to pick a winner.</li>
+          <li>A judge who misses a deadline is replaced when another judge is available, so some battles take longer.</li>
+          <li>Every judge must give a reason: written, a YouTube review video, or both.</li>
+          <li>All three judges must submit. The player with at least two picks wins. There are no ties.</li>
+        </ul>
+
+        <h2>4. Forfeits</h2>
+        <ul>
+          <li>You can forfeit an accepted battle at any time before the result, unless the due date has passed and a video is missing. In that case, the missed due date decides the battle.</li>
+          <li>A forfeit counts as a loss for you and a win for your opponent. You can't undo it.</li>
+          <li>If a player forfeits during judging, the judges' picks don't count.</li>
+        </ul>
+
+        <h2>5. Ratings</h2>
+        <ul>
+          <li>Everyone starts at 1000.</li>
+          <li>After a rated ELO battle, the winner gains points and the loser drops by the same number. If you're both rated the same, that's 16 points.</li>
+          <li>Beating a higher-rated player earns more. Beating a lower-rated player earns less.</li>
+          <li>We use your ratings at the time of the result, so the number shown earlier is an estimate.</li>
+          <li>A forfeit in an ELO battle can change ratings too.</li>
+        </ul>
+        <h3>Limits against the same opponent in any 30 days</h3>
+        <ul>
+          <li>Up to 3 battles can be rated.</li>
+          <li>Only 1 forfeit can be rated.</li>
+        </ul>
+        <p>Battles over a limit still count on your record, but they don't change ratings.</p>
+        <p>You join the <a href="/leaderboards">leaderboard</a> after your first rated ELO battle decided by judges.</p>
+
+        <h2>6. Who can see what</h2>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>What</th><th>Who can see it on GlovesUP</th></tr></thead>
+            <tbody>
+              <tr><td>Your profile, rating, record and finished battles</td><td>Everyone, even without an account</td></tr>
+              <tr><td>Your video</td><td>You. Your opponent, once both videos are in or the due date passes. Judges drawn for the battle, once both videos are in</td></tr>
+              <tr><td>Judges' names, picks and reasons</td><td>Both players and the judges drawn for that battle, only after the judges' result</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li>Before the result, players see only whether each judge has accepted or finished.</li>
+          <li>If a battle ends in a forfeit, judges' names, picks and reasons are not shown to the players.</li>
+          <li>Your video is also on YouTube. Anyone can find a public video, and anyone with the link can watch an unlisted one.</li>
+        </ul>
+
+        <h2>7. Results and problems</h2>
+        <p>The judges' majority decision is final. Disagreeing with the judges is not a reason to change a result.</p>
+        <p>We may void or correct a result for:</p>
+        <ul>
+          <li>cheating</li>
+          <li>a judge's conflict of interest</li>
+          <li>a video that breaks the rules</li>
+          <li>a technical error</li>
+        </ul>
+        <p>Report the problem within 7 days of the result. Serious cheating can be reported at any time. Contact us with both usernames, the battle date and what happened:</p>
+<%- include('partials/contact') %>
+
+        <h2>8. Conduct</h2>
+        <p>Our conduct rules are in the <a href="/terms#conduct">Terms</a>. They apply to everyone, including judges.</p>
+      </article>
+    </div>
+  </main>
+<%- include('partials/bottom') %>

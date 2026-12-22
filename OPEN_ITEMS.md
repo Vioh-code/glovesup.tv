@@ -1,6 +1,6 @@
 # GlovesUP V1 open items
 
-All 46 screens are drawn in the wireframe package (index.html and pages/). The wireframes are the record of what is done. This list holds only what is still open. Screen IDs are S- (Screen Inventory), features are F-.
+46 of the 48 screens are drawn in the wireframe package (index.html and pages/); S-P15 Rules and S-P16 About are not, and use the S-P13 layout. The wireframes are the record of what is done. This list holds only what is still open. Screen IDs are S- (Screen Inventory), features are F-.
 
 ## Design gaps (not drawn yet)
 - Hung Up placeholder: needs artwork direction. Used for deleted accounts (profile history, battle logs).
@@ -11,6 +11,29 @@ All 46 screens are drawn in the wireframe package (index.html and pages/). The w
 - ELO badge: plain number only, no player or team mark.
 - Leaderboards: Teams tab not drawn (same table as players).
 - Team battles: S-J2 and the battle outcome show one pairing. Build repeats it per pairing.
+
+## Content pages (S-P13, S-P15, S-P16): launch blockers
+Built Dec 22, 2026 on slice/content-pages: `/rules`, `/about`, the Terms and Privacy text, the footer links, and the nav without Battle log and Teams. No migration. The text is written for the launch state (Matt), so **every item here must be done before deploys are re-enabled**.
+
+Placeholders to fill in:
+- `[LLC name]`: `views/legal/terms.ejs`, `views/legal/privacy.ejs`.
+- `[Email provider]`: `views/legal/privacy.ejs`.
+- `[date]` (Last updated, on Terms and Privacy): `views/legal.ejs`.
+
+Must be true before these go live:
+- Done in code: date of birth is checked, then discarded, and last login is recorded (PR #29). See the date of birth section for the production steps.
+- Email works: verification at signup, and a way to email everyone about major changes. No email code exists.
+- Accounts can be deleted within 30 days of a request. No tool exists; needs at least a tested manual procedure. The schema blocks parts of it today: `submissions.youtube_url`, `video_id` and `title_snapshot` are NOT NULL, and a judgment with only a review video must keep it (CHECK `judgments_reason_required`). It also has to forfeit open battles, cancel open call outs, and take the user off judge panels.
+- Backups are deleted after 30 days. No schedule found; `~/backups` on the Linode is written by hand and nothing removes old dumps.
+- Admins can warn, void, suspend and ban, and answer appeals. No screens; needs at least a written manual procedure. A reversal also needs two admins (01-feature-spec, ELO), and its math is open (F-H6).
+- Done: Nginx access logs rotate daily, 14 kept (Matt checked on the Linode, Dec 22, 2026).
+
+Also open:
+- Launch prep: review all content pages (Rules, About, Terms, Privacy) for placeholders and untrue statements before deploys are re-enabled.
+  - Untrue now: Privacy (`views/legal/privacy.ejs`) says the age confirmation is deleted with the account. It is kept (Matt, Dec 22, 2026). `test/pages.test.js` checks that sentence, so change both together.
+  - Untrue now: Rules (`views/rules.ejs`) and Privacy say "Judges drawn for the battle" can watch the videos. Only judges who accepted can, once both videos are in.
+- The contact details (iamvioh@gmail.com, Discord vioh) are temporary. They live in `views/partials/contact.ejs`.
+- Legal review of the Terms and Privacy text, above all minors, prizes and liability.
 
 ## Blockers for public leaderboards
 - None open. Forfeit farming (ELO collusion) is closed by the ELO pair guard (see that section): R1, R2 and R3, decided Dec 21, 2026, merged the same day (PR #25). Leaderboards (F-F1, S-P2): see that section.
@@ -27,7 +50,6 @@ All 46 screens are drawn in the wireframe package (index.html and pages/). The w
 - Does joining a team also need a verified email? The S-P8 subtitle says "Verify your email to call out and join teams"; spec section 8 and the verification banner name call outs and voting only. Decide before the teams slice (from slice 1a).
 
 ## Content to supply
-- Terms and Privacy text (S-P13).
 - Email templates (verification, reset, call out events, judge requests, case updates).
 
 ## Deferred to later
@@ -51,7 +73,7 @@ All 46 screens are drawn in the wireframe package (index.html and pages/). The w
 ## Slice 1a (register and log in), Nov 17, 2026
 - Age gate uses the server's UTC calendar date as "the day of signup". In US evening hours UTC is already the next day, so someone turning 13 tomorrow (local) can pass a few hours early. Not in the docs; left as is.
 - After an under-13 refusal nothing stops the person from going back and entering a different date. Not in the docs; no retry block built.
-- Nav links to screens not built yet (Battle log, Teams) show the 404 page until their slices.
+- Nav links to screens not built yet (Battle log, Teams): removed on slice/content-pages, Dec 22, 2026. Add each back with its slice.
 - A form body over 10 kB is refused, but shows the generic "Something went wrong" page (500) instead of a 413 message.
 - After registering, the user goes to the log-in page with an "Account created" notice; there is no automatic login.
 - Banned, suspended and deleted accounts get the generic "Wrong email, username or password." message at login, so a banned user is not told why. How they learn about a ban and reach an appeal (F-G2) is undecided.
@@ -80,7 +102,7 @@ Migration `1802304000000_dob_last_login` drops `users.dob_encrypted` and adds `u
 ## Judge video access (F-C3, F-C4, F-C2): done, merged Dec 22, 2026 (PR #28, c435a28)
 Built: declined, recused, replaced and unanswered judges, revoked judges, and the panel of a forfeited battle no longer get the battle videos on S-J2 (`videosFor()` in `lib/judging.js`). No migration, no Linode steps.
 - Popular vote (F-C2) is no longer offered on S-B1, and the server refuses it at review, Send, edit and accept. The popular vote slice turns it back on: `JUDGING` in `lib/callouts.js`, the accept check in `routes/callouts.js`, the S-B1 option. A battle accepted with it earlier would get no result without a forfeit; production has none: checked Dec 22, 2026 (21:27 UTC), 0 battles of any kind. Closed.
-- **Before slice/content-pages merges**, its Rules page must match this slice: "Judges drawn for the battle" may not watch; only judges who accepted may, once both videos are in (Q1). The Privacy page says the same ("Judges drawn for the battle"). The 7-day rule must read the same in Rules, S-B5 and 01-feature-spec (Q6); expect a small merge conflict in the spec.
+- **Before deploys are re-enabled**, the Rules page must match this slice: "Judges drawn for the battle" may not watch; only judges who accepted may, once both videos are in (Q1). The Privacy page says the same ("Judges drawn for the battle"). The 7-day rule must read the same in Rules, S-B5 and 01-feature-spec (Q6).
 - A judge who opened a video before leaving the panel can keep its YouTube link. The app cannot take that back.
 
 ## Slice 2a (call outs): done, live Nov 24, 2026 (PR #7)
@@ -178,7 +200,7 @@ Built: `/players/:username` (public, read-only), `lib/profiles.js`, `routes/prof
 Prod check (Matt, Dec 18, 2026): `/players/glovera` gives 200 (empty state) and an unknown username gives 404 on the Linode. No real battle has been seen on a prod profile yet; check the first prod ELO battle against its profile page.
 Known gaps left:
 - Only the owner gets links from the battle history to battles; the public battle page (S-P7) adds them for everyone.
-- The visitor top-nav "Battle log" link still gives 404 until the public battle log (S-P6, F-C8) is built.
+- The visitor top-nav "Battle log" link is removed until the public battle log (S-P6, F-C8) is built.
 - The battle page (S-B2) has no View profile link: left out on purpose while the stake report (slice 2d section) is open.
 - If the stake display mismatch (slice 2d section) recurs, compare the reported stake with the stored delta shown in the profile battle history.
 - Not built: avatar, bio, social links, team, Call out (S-B1 cannot prefill an opponent), Block, Report, battles judged.

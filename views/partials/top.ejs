@@ -19,7 +19,6 @@
 <%   if (locals.currentUser.isJudge) { %>
         <a class="site-nav__link" href="/judging">Judging</a>
 <%   } %>
-        <a class="site-nav__link" href="/teams">Teams</a>
         <a class="site-nav__link" href="/leaderboards">Leaderboards</a>
       </nav>
       <div class="site-header__actions">
@@ -30,8 +29,6 @@
       </div>
 <% } else { %>
       <nav class="site-nav" aria-label="Main">
-        <a class="site-nav__link" href="/battles">Battle log</a>
-        <a class="site-nav__link" href="/teams">Teams</a>
         <a class="site-nav__link" href="/leaderboards">Leaderboards</a>
       </nav>
       <div class="site-header__actions"><a class="btn btn--link" href="/login">Log in</a><a class="btn btn--primary btn--sm" href="/register">Register</a></div>

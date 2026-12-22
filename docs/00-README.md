@@ -8,7 +8,7 @@ Read these in order when starting work. They are written to be read by Claude Co
 | 02-data-model.md | Tables, fields, relationships, deletion rules |
 | 03-state-flows.md | Timers, status lifecycles, judge panel, reversals, implementation decisions |
 | 04-permissions-matrix.md | Which role can do what |
-| 05-screen-inventory.md | The 46 screens (S- IDs) and shared elements |
+| 05-screen-inventory.md | The 48 screens (S- IDs) and shared elements |
 
 ## Conventions
 - `F-` = feature ID (F-C1). `S-` = screen ID (S-B1). They are different namespaces.
