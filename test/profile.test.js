@@ -3,7 +3,7 @@
 // - a forfeit is a loss for the side that forfeited and a win for the other,
 //   on ELO and Just for fun battles alike; voids count nowhere;
 // - rating changes are the stored ledger values, never recalculated;
-// - email, date of birth and anything about judges never show, to anyone;
+// - email and anything about judges never show, to anyone;
 // - the owner (session user id = profile id) also gets links to their battles.
 const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
@@ -13,12 +13,10 @@ const worker = require('../lib/worker');
 const judging = require('../lib/judging');
 const explicitForfeit = require('../lib/explicit-forfeit');
 const { hashPassword } = require('../lib/passwords');
-const { encryptDob, parseKey } = require('../lib/dob-crypto');
 const { Browser, listen } = require('./helpers/http');
 const { clearBattles } = require('./helpers/db');
 
 const PASSWORD = 'a long passphrase';
-const DOB = '1987-06-05';
 const DAY = 24 * 3600 * 1000;
 const silent = worker.makeLog({ out: () => {}, err: () => {} });
 const ids = {};
@@ -51,10 +49,10 @@ after(async () => {
 
 async function addUser(username, { status = 'active', glover = null, role = null } = {}) {
   const { rows: [u] } = await pool.query(
-    `INSERT INTO users (username, glover_name, email, password_hash, dob_encrypted, age_gate_passed, terms_accepted_at,
+    `INSERT INTO users (username, glover_name, email, password_hash, age_gate_passed, terms_accepted_at,
                         status, email_verified_at)
-     VALUES ($1, $2, $3, $4, $5, true, now(), $6, now()) RETURNING id`,
-    [username, glover, `${username.toLowerCase()}@example.com`, hash, encryptDob(DOB, parseKey(process.env.DOB_ENC_KEY)), status],
+     VALUES ($1, $2, $3, $4, true, now(), $5, now()) RETURNING id`,
+    [username, glover, `${username.toLowerCase()}@example.com`, hash, status],
   );
   ids[username] = u.id;
   if (role) await pool.query('INSERT INTO user_roles (user_id, role_id) SELECT $1, id FROM roles WHERE key = $2', [u.id, role]);
@@ -328,16 +326,14 @@ async function privacyChecks(browser) {
     assert.ok(!html.includes(ids[name]), `${name} user id`);
   }
   assert.doesNotMatch(html, /@example\.com/i);
-  assert.ok(!html.includes(DOB), 'date of birth');
-  assert.ok(!text(html).includes('1987'), 'birth year');
   assert.doesNotMatch(html, /JudgeJudy|JudgeJoe|JudgeMills/);
   assert.doesNotMatch(html, /cleaner footwork|Pick:|of 3 judges/);
 }
-test('privacy, public view: no email, date of birth or judge details', async () => {
+test('privacy, public view: no email or judge details', async () => {
   await judged();
   await privacyChecks(visitor());
 });
-test('privacy, owner view: no email, date of birth or judge details', async () => {
+test('privacy, owner view: no email or judge details', async () => {
   await judged();
   await privacyChecks(await as('Alice'));
 });

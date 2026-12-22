@@ -1,7 +1,7 @@
 # GlovesUP V1 Screen Inventory
 
 Doc: 05-screen-inventory. Related: 01-feature-spec (F- IDs), 04-permissions-matrix (who sees what). The drawn wireframes show what is done; remaining gaps are in OPEN_ITEMS.md.
-Last updated: Dec 21, 2026 (leaderboards). Owner: Matt.
+Last updated: Dec 22, 2026 (register form age notice). Owner: Matt.
 
 ## Conventions (read first)
 - Screen IDs use the `S-` prefix (example: `S-B1`). Feature IDs use `F-` (example: `F-B1` is Create team; `S-B1` is Create call out).
@@ -37,7 +37,7 @@ Visitors can reach all of these without logging in. Battle detail is the most im
 | S-P5 | Team search | Searchable team list with ELO and member count | F-B6 |
 | S-P6 | Battle log | Finalized battles, newest first. Filters: name search, format, ELO or Just for fun, result | F-C8 |
 | S-P7 | Battle detail | Both videos, the judging outcome, per-pairing results for team battles, judge reasons (text and review videos) once all judging is complete, and the popular vote when used. A dead video shows the gravestone | F-C8, F-C2, F-C4, F-C5 |
-| S-P8 | Register | Email, username, password, date of birth, terms checkbox. Subtitle: "Free to join. Verify your email to call out and join teams." Under-13 signups are blocked | F-A1 |
+| S-P8 | Register | Email, username, password, date of birth, terms checkbox. Subtitle: "Free to join. Verify your email to call out and join teams." Under-13 signups are blocked. The date of birth hint gives the age and permission rules and says the date is discarded; the checkbox also confirms a parent or guardian's permission for under 18 | F-A1 |
 | S-P9 | Verify email | Landing page for the emailed link, with a resend option | F-A1 |
 | S-P10 | Log in | Email or username, password, and a Keep me logged in checkbox, then an MFA code step when the account has MFA. Lockout message after repeated failures. Every failed login shows the same message | F-A2, F-A3 |
 | S-P11 | Forgot and reset password | Request form, then the reset form behind the emailed link | F-A2 |
@@ -50,7 +50,7 @@ Visitors can reach all of these without logging in. Battle detail is the most im
 |---|---|---|---|
 | S-M1 | Dashboard | A My profile link to S-P3 on the rating card. An action list (call outs to answer, videos due, judge requests, battles ready to judge), active battles, and recent results. Each item shows its countdown | F-C1, F-C3, F-C4, F-H7 |
 | S-M2 | Edit profile | Username (banned-word check), Glover name, avatar, bio, social links (up to 5 rows: platform dropdown plus URL) | F-A4 |
-| S-M3 | Privacy and visibility | Hide-field toggles and the social links public or private toggle. Avatar, username, Glover name and battle history show as locked on. Email and date of birth are listed as never shown | F-A4 |
+| S-M3 | Privacy and visibility | Hide-field toggles and the social links public or private toggle. Avatar, username, Glover name and battle history show as locked on. Email is listed as never shown | F-A4 |
 | S-M4 | Security | Change password, change email, MFA setup and recovery codes, active sessions with a sign-out-everywhere button. Staff are forced through MFA setup here | F-A2, F-A3 |
 | S-M5 | Blocked users | List with Unblock. Blocking happens from a profile | F-A6 |
 | S-M6 | My teams and invites | Team invites received, applications sent, current memberships with Leave | F-B2 |

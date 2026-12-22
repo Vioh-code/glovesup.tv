@@ -5,14 +5,23 @@ const { pool } = require('../db');
 const { csrfToken } = require('../lib/csrf');
 const { validateRegistration } = require('../lib/validate');
 const { hashPassword } = require('../lib/passwords');
-const { encryptDob } = require('../lib/dob-crypto');
 const { passport, visitorsOnly } = require('../lib/auth');
 const { rememberDevice, COOKIE_NAME } = require('../lib/session');
 
 const DUPLICATE = 'That username or email is not available.';
 const LOGIN_FAILED = 'Wrong email, username or password.';
 
-function authRoutes({ dobKey }) {
+// users.last_login_at. One write per login, after the session is saved. It never
+// fails a login: an error is logged (message only) and the login goes on.
+async function saveLastLogin(userId) {
+  try {
+    await pool.query('UPDATE users SET last_login_at = now() WHERE id = $1', [userId]);
+  } catch (err) {
+    console.error(`Last login not saved: ${err.message}`);
+  }
+}
+
+function authRoutes() {
   const router = express.Router();
 
   const renderRegister = (req, res, status, { errors = [], values = {} } = {}) => res
@@ -28,15 +37,16 @@ function authRoutes({ dobKey }) {
         // Under 13 lands here too: only the age message, and nothing is written.
         return renderRegister(req, res, 400, { errors: result.errors, values: result.redisplay });
       }
-      const { username, email, dob, password } = result.values;
+      // The date of birth stops at validateRegistration: it is never stored or logged.
+      const { username, email, password } = result.values;
 
       // Every account is a Member from registration (01-feature-spec, section 8).
       // email_verified_at stays null until slice 1b; it gates call outs and voting.
       try {
         await pool.query(
-          `INSERT INTO users (username, email, password_hash, dob_encrypted, age_gate_passed, terms_accepted_at)
-           VALUES ($1, $2, $3, $4, true, now())`,
-          [username, email, await hashPassword(password), encryptDob(dob, dobKey)],
+          `INSERT INTO users (username, email, password_hash, age_gate_passed, terms_accepted_at)
+           VALUES ($1, $2, $3, true, now())`,
+          [username, email, await hashPassword(password)],
         );
       } catch (err) {
         if (err.code === '23505') {
@@ -76,7 +86,11 @@ function authRoutes({ dobKey }) {
         if (loginErr) return next(loginErr);
         if (req.body.remember === 'yes') rememberDevice(req);
         csrfToken(req);
-        return req.session.save((saveErr) => (saveErr ? next(saveErr) : res.redirect(303, '/dashboard')));
+        return req.session.save(async (saveErr) => {
+          if (saveErr) return next(saveErr);
+          await saveLastLogin(user.id);
+          return res.redirect(303, '/dashboard');
+        });
       });
     })(req, res, next);
   });

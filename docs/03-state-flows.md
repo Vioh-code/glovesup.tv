@@ -1,7 +1,7 @@
 # GlovesUP V1 State Flows
 
 Doc: 03-state-flows. Related: 01-feature-spec, 02-data-model (status enums), 04-permissions-matrix.
-Last updated: Dec 21, 2026 (ELO pair guard). Owner: Matt.
+Last updated: Dec 22, 2026 (date of birth not stored, last login). Owner: Matt.
 
 ## Conventions (read first)
 - `†` marks a detail inferred and not yet confirmed. Everything without `†` is decided.
@@ -112,7 +112,7 @@ A deletion request ends with the account anonymized as Hung Up and a logged conf
 1. The user asks to delete their account and re-enters their password and MFA code.
 2. The system checks for blockers. A team owner must first pass ownership to an officer, or delete the team if they are its only member. Battles still in progress are forfeited so opponents are not left waiting †.
 3. A data request case opens, and an admin confirms the deletion.
-4. The system hard-deletes email, password hash, encrypted DOB, MFA secrets, sessions, avatar, bio, social links, profile settings, and blocks.
+4. The system hard-deletes email, password hash, last login, MFA secrets, sessions, avatar, bio, social links, profile settings, and blocks.
 5. Username and Glover name are replaced with the Hung Up placeholder. Battles, judgments, and the ELO ledger stay.
 6. The account leaves leaderboards and team rosters. Team membership rows end but are kept.
 7. The audit log records the deletion, the confirming admin, and the time. The user gets a final confirmation email before the address is deleted †.

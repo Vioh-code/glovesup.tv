@@ -17,7 +17,7 @@ const leaderboards = require('./routes/leaderboards');
 
 const HOST = '127.0.0.1'; // Nginx proxies to this; never listen on all interfaces.
 
-// Throws (and the app does not start) without SESSION_SECRET and DOB_ENC_KEY.
+// Throws (and the app does not start) without SESSION_SECRET.
 // Keep config out of app.locals and app.set: both are visible to views.
 function createApp(env) {
   const config = loadConfig(env);
@@ -54,7 +54,7 @@ function createApp(env) {
 
   // S-P1 Home (placeholder until the home slice)
   app.get('/', (req, res) => res.render('home'));
-  app.use(authRoutes(config));
+  app.use(authRoutes());
   app.use(dashboard);
   app.use(profiles);
   app.use(leaderboards);

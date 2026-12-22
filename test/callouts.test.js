@@ -7,7 +7,6 @@ const { app, HOST } = require('../index');
 const { pool } = require('../db');
 const { clearBattles } = require('./helpers/db');
 const { hashPassword } = require('../lib/passwords');
-const { encryptDob, parseKey } = require('../lib/dob-crypto');
 const { Browser, listen } = require('./helpers/http');
 const { reviewKey } = require('../lib/callouts');
 
@@ -44,11 +43,10 @@ after(async () => {
 
 async function addUser(username, { verified = true, status = 'active', elo = 1000 } = {}) {
   const { rows: [u] } = await pool.query(
-    `INSERT INTO users (username, email, password_hash, dob_encrypted, age_gate_passed, terms_accepted_at,
+    `INSERT INTO users (username, email, password_hash, age_gate_passed, terms_accepted_at,
                         status, email_verified_at, elo_rating)
-     VALUES ($1, $2, $3, $4, true, now(), $5, $6, $7) RETURNING id`,
-    [username, `${username.toLowerCase()}@example.com`, hash,
-      encryptDob('2000-01-01', parseKey(process.env.DOB_ENC_KEY)), status, verified ? new Date() : null, elo],
+     VALUES ($1, $2, $3, true, now(), $4, $5, $6) RETURNING id`,
+    [username, `${username.toLowerCase()}@example.com`, hash, status, verified ? new Date() : null, elo],
   );
   return u.id;
 }

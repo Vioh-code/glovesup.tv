@@ -19,8 +19,8 @@ let assignmentId;
 
 async function makeUser(username, status = 'active') {
   const { rows: [u] } = await pool.query(
-    `INSERT INTO users (username, email, password_hash, dob_encrypted, age_gate_passed, terms_accepted_at, status)
-     VALUES ($1, $2, 'x', '\\x00', true, now(), $3) RETURNING id`,
+    `INSERT INTO users (username, email, password_hash, age_gate_passed, terms_accepted_at, status)
+     VALUES ($1, $2, 'x', true, now(), $3) RETURNING id`,
     [username, `${username}@example.com`, status],
   );
   return u.id;

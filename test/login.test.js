@@ -4,7 +4,6 @@ const assert = require('node:assert/strict');
 const { app, HOST } = require('../index');
 const { pool } = require('../db');
 const { hashPassword } = require('../lib/passwords');
-const { encryptDob, parseKey } = require('../lib/dob-crypto');
 const { IDLE_SECONDS, REMEMBER_MS } = require('../lib/session');
 const { Browser, listen } = require('./helpers/http');
 
@@ -35,9 +34,9 @@ after(async () => {
 
 async function addUser(username, email, status = 'active') {
   await pool.query(
-    `INSERT INTO users (username, email, password_hash, dob_encrypted, age_gate_passed, terms_accepted_at, status)
-     VALUES ($1, $2, $3, $4, true, now(), $5)`,
-    [username, email, hash, encryptDob('2000-01-01', parseKey(process.env.DOB_ENC_KEY)), status],
+    `INSERT INTO users (username, email, password_hash, age_gate_passed, terms_accepted_at, status)
+     VALUES ($1, $2, $3, true, now(), $4)`,
+    [username, email, hash, status],
   );
 }
 
@@ -116,6 +115,61 @@ test('an unknown user still pays for a bcrypt compare (no timing shortcut)', asy
   const wrong = await time({ identifier: 'Glover_1', password: 'not the password' });
   const unknown = await time({ identifier: 'nobody_here', password: 'not the password' });
   assert.ok(unknown > wrong * 0.5, `unknown ${unknown.toFixed(0)} ms vs wrong password ${wrong.toFixed(0)} ms`);
+});
+
+// --- Last login (users.last_login_at) ---
+
+const lastLogin = async (username = 'Glover_1') => (
+  await pool.query('SELECT last_login_at FROM users WHERE username = $1', [username])).rows[0].last_login_at;
+
+test('last login: empty until the first login, set by it, moved by the next one', async () => {
+  assert.equal(await lastLogin(), null);
+  await login({ identifier: 'Glover_1', password: PASSWORD });
+  assert.ok(near((await lastLogin()).getTime(), Date.now()));
+
+  await pool.query("UPDATE users SET last_login_at = '2026-01-01T00:00:00Z'");
+  await login({ identifier: 'glover@example.com', password: PASSWORD, remember: 'yes' });
+  assert.ok(near((await lastLogin()).getTime(), Date.now()));
+});
+
+test('last login: only the person who logged in is updated', async () => {
+  await addUser('Other_1', 'other@example.com');
+  await login({ identifier: 'Glover_1', password: PASSWORD });
+  assert.ok(await lastLogin());
+  assert.equal(await lastLogin('Other_1'), null);
+});
+
+test('last login: a wrong password, a banned account or a page view does not move it', async () => {
+  await addUser('Banned_1', 'banned@example.com', 'banned');
+  await login({ identifier: 'Glover_1', password: 'not the password' });
+  assert.equal(await lastLogin(), null);
+  await login({ identifier: 'Banned_1', password: PASSWORD });
+  assert.equal(await lastLogin('Banned_1'), null);
+
+  const { browser } = await login({ identifier: 'Glover_1', password: PASSWORD });
+  await pool.query("UPDATE users SET last_login_at = '2026-01-01T00:00:00Z'");
+  assert.equal((await browser.get('/dashboard')).status, 200);
+  assert.equal((await lastLogin()).toISOString(), '2026-01-01T00:00:00.000Z');
+});
+
+test('last login: if it cannot be saved the login still works, and the log names nobody', async () => {
+  const logged = [];
+  const orig = { query: pool.query, error: console.error };
+  pool.query = function query(sql, ...rest) {
+    if (/SET last_login_at/.test(sql)) return Promise.reject(new Error('disk full'));
+    return orig.query.call(this, sql, ...rest);
+  };
+  console.error = (...a) => logged.push(a.join(' '));
+  let result;
+  try {
+    result = await login({ identifier: 'Glover_1', password: PASSWORD });
+  } finally {
+    pool.query = orig.query;
+    console.error = orig.error;
+  }
+  assert.equal(result.r.status, 303);
+  assert.equal((await result.browser.get('/dashboard')).status, 200);
+  assert.deepEqual(logged, ['Last login not saved: disk full']);
 });
 
 // --- Session handling ---

@@ -42,8 +42,8 @@ after(async () => {
 
 async function user(name, { judge = false } = {}) {
   const { rows: [u] } = await pool.query(
-    `INSERT INTO users (username, email, password_hash, dob_encrypted, age_gate_passed, terms_accepted_at, status, email_verified_at)
-     VALUES ($1, $2, 'x', '\\x00', true, now(), 'active', now()) RETURNING id`,
+    `INSERT INTO users (username, email, password_hash, age_gate_passed, terms_accepted_at, status, email_verified_at)
+     VALUES ($1, $2, 'x', true, now(), 'active', now()) RETURNING id`,
     [name, `${name}@example.com`],
   );
   ids[name] = u.id;

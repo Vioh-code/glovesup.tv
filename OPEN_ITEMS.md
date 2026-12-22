@@ -68,7 +68,14 @@ All 46 screens are drawn in the wireframe package (index.html and pages/). The w
 - ELO is live in production since Nov 30, 2026 (slice 2d), but no ELO battle exists there yet: the stake, the accept band recheck, the rating moves at finalize and forfeit, and the rating line are untested in production. Testing needs the same accounts as the judging flow (below).
 - No judge role is granted in production yet. The judge panel (S-B4 section, S-J1 Judging, the S-M1 judge request item, the ELO bar for judges) and the judging flow from slice 2c-2 (S-J2 pick and reason, recusal, finalize, the outcome card, the S-M1 "Judge this battle" item) are untested in production. Testing it needs a verified judge account and a second verified player account, created and verified by hand, only when Matt says so.
 - The Linode has 20 pending OS updates (3 security) and shows "System restart required" (Dec 2, 2026). Do the updates and the reboot in the Dec 7, 2026 monthly update session, then confirm the worker cron still fires (a new heartbeat in `/var/log/glovesup/worker.log`).
-- The production DOB_ENC_KEY is stored in Matt's password manager. Losing it loses every stored DOB.
+- `DOB_ENC_KEY` is not used by the code since slice/dob-last-login. Destroy the production key (Linode `.env`, then Matt's password manager) only after that deploy is verified and Matt has decided not to roll back: the old code will not start without a key. See the next section.
+
+## Date of birth and last login (F-A1, F-A2), slice/dob-last-login: built Dec 22, 2026, not deployed
+Migration `1802304000000_dob_last_login` drops `users.dob_encrypted` and adds `users.last_login_at`. Registration fails (500, nothing saved) between the migration and the deploy; accepted (Matt, Dec 22). To roll back, run the migration `down` before reverting the code.
+- **Delete every database dump made before this migration within 30 days of running it on production** (`~/backups` on the Linode, and any copies elsewhere). They still hold the encrypted dates of birth. Production migration date: [not run yet]. Delete by: [that date + 30 days].
+- **Check whether Linode's own backup service is on for the server.** Its images would hold both the database and `.env` with the key, so they must expire or be deleted too.
+- After the migration, run `VACUUM FULL users` on production: Postgres keeps the dropped bytes in the table file until then.
+- If an older dump is ever restored, run the migrations before starting the app. That erases the dates again.
 
 ## Judge video access (F-C3, F-C4, F-C2): done, merged Dec 22, 2026 (PR #28, c435a28)
 Built: declined, recused, replaced and unanswered judges, revoked judges, and the panel of a forfeited battle no longer get the battle videos on S-J2 (`videosFor()` in `lib/judging.js`). No migration, no Linode steps.
