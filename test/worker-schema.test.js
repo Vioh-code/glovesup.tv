@@ -25,8 +25,8 @@ const migrate = (direction) => {
 
 async function makeUser(username) {
   const { rows: [u] } = await pool.query(
-    `INSERT INTO users (username, email, password_hash, dob_encrypted, age_gate_passed, terms_accepted_at)
-     VALUES ($1, $2, 'x', '\\x00', true, now()) RETURNING id`,
+    `INSERT INTO users (username, email, password_hash, age_gate_passed, terms_accepted_at)
+     VALUES ($1, $2, 'x', true, now()) RETURNING id`,
     [username, `${username}@example.com`],
   );
   return u.id;
@@ -113,7 +113,8 @@ test('the four partial indexes for the worker sweeps exist with their conditions
 // 5
 test('the worker migration reverts cleanly and reapplies', async () => {
   await clearBattles(pool);
-  migrate('down'); // elo pair guard sits on top
+  migrate('down'); // dob and last login sits on top
+  migrate('down'); // elo pair guard
   migrate('down'); // elo ledger (slice 2d)
   migrate('down'); // worker
   const { rows: col } = await pool.query(

@@ -20,7 +20,6 @@ function insert(overrides = {}) {
     username: 'Glover_1',
     email: 'glover@example.com',
     password_hash: 'x',
-    dob_encrypted: Buffer.from('x'),
     age_gate_passed: true,
     terms_accepted_at: new Date(),
     ...overrides,
@@ -37,6 +36,7 @@ test('a new user defaults to active, ELO 1000, unverified email', async () => {
   assert.equal(u.status, 'active');
   assert.equal(u.elo_rating, 1000);
   assert.equal(u.email_verified_at, null);
+  assert.equal(u.last_login_at, null);
   assert.match(u.id, /^[0-9a-f-]{36}$/);
 });
 
@@ -50,8 +50,8 @@ test('email is unique regardless of case', async () => {
   await assert.rejects(insert({ username: 'Other', email: 'Glover@Example.COM' }), { code: '23505' });
 });
 
-test('a live account must have email, password hash, DOB and terms acceptance', async () => {
-  for (const field of ['email', 'password_hash', 'dob_encrypted', 'terms_accepted_at']) {
+test('a live account must have email, password hash and terms acceptance', async () => {
+  for (const field of ['email', 'password_hash', 'terms_accepted_at']) {
     await assert.rejects(insert({ [field]: null }), { code: '23514' }, field);
   }
 });

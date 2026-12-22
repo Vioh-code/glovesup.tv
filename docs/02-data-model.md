@@ -1,7 +1,7 @@
 # GlovesUP V1 Data Model
 
 Doc: 02-data-model. Related: 01-feature-spec (F- IDs), 03-state-flows (timers and statuses), 04-permissions-matrix.
-Last updated: Dec 21, 2026 (ELO pair guard). Owner: Matt.
+Last updated: Dec 22, 2026 (date of birth not stored, last login). Owner: Matt.
 
 ## Conventions (read first)
 - `†` marks a detail inferred and not yet confirmed. Everything without `†` is decided.
@@ -48,13 +48,13 @@ erDiagram
 | email | text, unique (case-insensitive) | Never shown to other users. Required unless status is deleted | Delete |
 | email_verified_at | timestamp | Null until verified. Every account is a Member from registration; this gates call outs and voting | Delete |
 | password_hash | text | bcrypt, cost 12. Required unless status is deleted | Delete |
-| dob_encrypted | bytes | Encrypted, not hashed, so age checks still work: AES-256-GCM with key `DOB_ENC_KEY`, stored as version byte, IV, tag, ciphertext. The key is backed up outside the repo and the database dumps. Never displayed. Required unless status is deleted | Delete |
-| age_gate_passed | boolean | Computed at signup (13 or older on the day of signup). A refused signup writes no row | Keep |
+| age_gate_passed | boolean | Computed at signup (13 or older on the day of signup). The only record of the age check: the date of birth is never stored (Matt, Dec 22, 2026). A refused signup writes no row | Keep |
 | terms_accepted_at | timestamp | When the user ticked the Terms and Privacy box at signup. Required unless status is deleted | Delete |
 | mfa_secret, recovery_codes | bytes | Required for staff | Delete |
 | avatar_url, bio | text | Avatar is always public | Delete |
 | status | enum | active, suspended, banned, deleted | Keep (set to deleted) |
 | elo_rating | integer | Starts at 1000. Cached copy of the latest ledger row | Keep |
+| last_login_at | timestamp | Set on each successful login. Null until the first login after Dec 22, 2026. A "Keep me logged in" session can stay active up to 30 days without a new login. Never displayed | Delete |
 | created_at, deleted_at | timestamp | | Keep |
 
 ### profile_settings
@@ -294,7 +294,7 @@ When a user deletes their account, every identifying field is removed and battle
 
 | Data | Action | Reason |
 |---|---|---|
-| Email, password hash, encrypted DOB, MFA secrets, sessions | Hard delete | Identifies the person |
+| Email, password hash, last login, MFA secrets, sessions | Hard delete | Identifies the person |
 | Avatar, bio, social links, profile settings, blocks | Hard delete | Personal content |
 | Username and Glover name | Replace with Hung Up placeholder | History needs a name to show |
 | Battles, slots, judgments, scores | Keep | Battle history preservation |
