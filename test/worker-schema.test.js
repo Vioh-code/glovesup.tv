@@ -113,7 +113,8 @@ test('the four partial indexes for the worker sweeps exist with their conditions
 // 5
 test('the worker migration reverts cleanly and reapplies', async () => {
   await clearBattles(pool);
-  migrate('down'); // elo pair guard sits on top
+  migrate('down'); // dob and last login sits on top
+  migrate('down'); // elo pair guard
   migrate('down'); // elo ledger (slice 2d)
   migrate('down'); // worker
   const { rows: col } = await pool.query(
