@@ -39,7 +39,7 @@ Columns: Vis = Visitor (logged out), Mem = Member, Jdg = Judge, Off = Team Offic
 | See a user's email address † | - | - | - | - | - | - | Y | Y | Y |
 | Edit any field on another user's account | - | - | - | - | - | - | Y | Y | Y |
 | Reset another user's MFA or password, force logout, unlock | - | - | - | - | - | - | Y | Y | Y |
-| Assign the Moderator role † | - | - | - | - | - | - | Y | Y | Y |
+| Assign the Moderator role | - | - | - | - | - | - | Y | Y | Y |
 | Assign the Admin and Super Admin roles | - | - | - | - | - | - | - | - | Y |
 
 Player profile (S-P3; Matt, Dec 18, 2026): anyone, logged in or not, sees username, Glover name, rating, record, and finished battles with opponent, result, date and rating change. The owner (session user id = profile user id, checked on the server in `routes/profiles.js`) also gets links to their own battle pages. Never shown, to the owner either: email, last login, account status, ids, and anything about judges. Banned and suspended members' profiles show as normal with no label; a deleted account gives not found.
@@ -66,7 +66,7 @@ An owner cannot leave a team until ownership passes to an officer. A team is del
 | Approve a judge application (two admins required) | - | - | - | - | - | - | Y | Y | Y |
 | Assign the judge role directly, bypassing approval | - | - | - | - | - | - | - | Y | Y |
 | Revoke the judge role † | - | - | - | - | - | - | Y | Y | Y |
-| Fix a stuck battle † | - | - | - | - | - | - | Y | Y | Y |
+| Fix a stuck battle | - | - | - | - | - | - | Y | Y | Y |
 | Recommend a result reversal (case notes only) | - | - | - | - | - | Y | Y | Y | Y |
 | Start or approve a result reversal (two different admins; the site owner may be one) | - | - | - | - | - | - | Y | Y | Y |
 

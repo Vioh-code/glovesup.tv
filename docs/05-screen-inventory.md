@@ -1,6 +1,6 @@
 # GlovesUP V1 Screen Inventory
 
-Doc: 05-screen-inventory. Related: 01-feature-spec (F- IDs), 04-permissions-matrix (who sees what). The drawn wireframes show what is done; remaining gaps are in OPEN_ITEMS.md.
+Doc: 05-screen-inventory. Related: 01-feature-spec (F- IDs), 04-permissions-matrix (who sees what). The wireframes show layout, not what is built. The build order and open items are in OPEN_ITEMS.md.
 Last updated: Dec 22, 2026 (register form age notice). Owner: Matt.
 
 ## Conventions (read first)
@@ -25,7 +25,7 @@ flowchart LR
   Dash -.staff role.-> Staff[Staff screens]
 ```
 
-## Public screens (14)
+## Public screens (16)
 Visitors can reach all of these without logging in. Battle detail is the most important: it shows both videos and the judging outcome.
 
 | ID | Screen | What it holds | Features |
@@ -56,7 +56,7 @@ Visitors can reach all of these without logging in. Battle detail is the most im
 | S-M4 | Security | Change password, change email, MFA setup and recovery codes, active sessions with a sign-out-everywhere button. Staff are forced through MFA setup here | F-A2, F-A3 |
 | S-M5 | Blocked users | List with Unblock. Blocking happens from a profile | F-A6 |
 | S-M6 | My teams and invites | Team invites received, applications sent, current memberships with Leave | F-B2 |
-| S-M7 | Delete account and data | Shows blockers (team ownership, battles in progress), explains the Hung Up outcome, asks for password and MFA code. Also holds Request a copy of my data | F-A5, F-H4 |
+| S-M7 | Delete account and data | Shows blockers (team ownership, battles in progress), explains the Hung Up outcome, asks for password, plus an MFA code when the account has MFA. Also holds Request a copy of my data | F-A5, F-H4 |
 | S-M8 | My cases | List of the user's reports, tickets, disputes, and appeals, with a thread view where staff replies appear | F-G1, F-G4 |
 | S-M9 | New case | Type picker (report user, report content, dispute a result, appeal, bug, ticket, data request), the subject, and a details box. Opened from Report buttons across the site | F-G1 |
 | S-M10 | Apply to be a judge | Statement box, then a status view (pending, approved, denied) | F-E1 |
@@ -115,4 +115,4 @@ Designed once, reused everywhere.
 | ELO badge | Profiles, leaderboards, call outs | Shows rating, and a small mark for team versus player |
 | Empty states | Every list | A plain sentence and one next action, such as Create a call out |
 | Permission gate | Any restricted screen | Logged-out visitors go to log in. Logged-in users without access see the no-access page |
-| Verification banner | Member screens | Shown until the email is verified. Blocks call outs and voting until then † |
+| Verification banner | Member screens | Shown until the email is verified. Blocks call outs and voting until then |

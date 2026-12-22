@@ -109,7 +109,7 @@ Internal staff notes can be added in any state and never show to the reporter.
 
 ## 7. Account deletion
 A deletion request ends with the account anonymized as Hung Up and a logged confirmation. Data rules are in 02-data-model, section 5.
-1. The user asks to delete their account and re-enters their password and MFA code.
+1. The user asks to delete their account and re-enters their password, plus an MFA code when the account has MFA.
 2. The system checks for blockers. A team owner must first pass ownership to an officer, or delete the team if they are its only member. Battles still in progress are forfeited so opponents are not left waiting (Matt, Dec 22, 2026).
 3. A data request case opens, and an admin confirms the deletion.
 4. The system hard-deletes email, password hash, last login, MFA secrets, sessions, avatar, bio, social links, profile settings, and blocks. It removes the links, titles and thumbnails of the user's videos, and their judge review videos.

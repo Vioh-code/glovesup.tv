@@ -297,7 +297,7 @@ When a user deletes their account, every identifying field is removed and battle
 | Email, password hash, last login, MFA secrets, sessions | Hard delete | Identifies the person |
 | Avatar, bio, social links, profile settings, blocks | Hard delete | Personal content |
 | Username and Glover name | Replace with Hung Up placeholder | History needs a name to show |
-| Battles, slots, judgments (pick, typed reason), scores | Keep | Battle history preservation |
+| Battles, slots, judgments (pick, typed reason) | Keep | Battle history preservation |
 | Judge review videos (link, id) | Remove (Matt, Dec 22, 2026) | Can identify the person |
 | Submissions (link, video id, title, thumbnail) | Remove these fields, keep the row (Matt, Dec 22, 2026) | Can identify the person. The row keeps the battle record whole |
 | ELO ledger | Keep | Ratings stay consistent. The account leaves leaderboards |
