@@ -70,7 +70,7 @@ All 46 screens are drawn in the wireframe package (index.html and pages/). The w
 - The Linode has 20 pending OS updates (3 security) and shows "System restart required" (Dec 2, 2026). Do the updates and the reboot in the Dec 7, 2026 monthly update session, then confirm the worker cron still fires (a new heartbeat in `/var/log/glovesup/worker.log`).
 - The production DOB_ENC_KEY is stored in Matt's password manager. Losing it loses every stored DOB.
 
-## Judge video access (F-C3, F-C4, F-C2), Dec 22, 2026: slice/judge-video-access
+## Judge video access (F-C3, F-C4, F-C2): done, merged Dec 22, 2026 (PR #28, c435a28)
 Built: declined, recused, replaced and unanswered judges, revoked judges, and the panel of a forfeited battle no longer get the battle videos on S-J2 (`videosFor()` in `lib/judging.js`). No migration, no Linode steps.
 - Popular vote (F-C2) is no longer offered on S-B1, and the server refuses it at review, Send, edit and accept. The popular vote slice turns it back on: `JUDGING` in `lib/callouts.js`, the accept check in `routes/callouts.js`, the S-B1 option. Battles accepted with it earlier still get no result without a forfeit; check production for any (the SELECT is in the pull request).
 - **Before slice/content-pages merges**, its Rules page must match this slice: "Judges drawn for the battle" may not watch; only judges who accepted may, once both videos are in (Q1). The Privacy page says the same ("Judges drawn for the battle"). The 7-day rule must read the same in Rules, S-B5 and 01-feature-spec (Q6); expect a small merge conflict in the spec.
