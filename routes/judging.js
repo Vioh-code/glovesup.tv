@@ -11,6 +11,8 @@
 // recuse (403), and the state checks again under the battle lock. YouTube is
 // asked only after those checks pass. A co-judge's judgment is never shown
 // before finalize; after it the outcome is public (reasons_public_at).
+// The battle videos come from judging.videosFor() each time the page is drawn;
+// a judge who may not watch gets the page and its notice without them.
 const express = require('express');
 const { requireLogin } = require('../lib/auth');
 const { notFound: notFoundPage } = require('../lib/web');
@@ -122,6 +124,7 @@ function judgingRoutes() {
       labels,
       timeLeft,
       ctx: req.ctx,
+      videos: await judging.videosFor(a.id, req.user.id),
       mayPick,
       mayRecuse: a.status === 'accepted' && panel.IN_PLAY.includes(b.status),
       outcome: await judging.outcome(b.id),
@@ -145,8 +148,10 @@ function judgingRoutes() {
   }
 
   // Asks YouTube about a parsed link. Renders the error and returns null when it fails.
+  // The answer can take seconds, so the assignment is read again after it.
   async function checked(req, res, f) {
     const result = await youtube.checkVideo(f.parsed.videoId);
+    req.ctx = (await judging.load(req.params.id, req.user.id)) || req.ctx;
     if (result.ok) return { url: f.parsed.url, videoId: f.parsed.videoId, title: result.title, thumbnail: result.thumbnail };
     const dead = result.reason === 'dead';
     await render(req, res, dead ? 400 : 503, { ...shown(f), errors: [dead ? DEAD : UNREACHABLE] });

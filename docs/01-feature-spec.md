@@ -96,9 +96,9 @@ V1 battles that do not affect ELO (Just for fun) use official judges or popular 
 | F-B4 | Owner may delete the team only when they are the sole member, and can first kick everyone else, including inactive members. Deleted teams are archived so battle history stays readable. |
 | F-B6 | Searchable team list showing ELO and member count. |
 | F-C1 | Direct to a named opponent or named team only. No open call outs. Team call outs name three members, picked by each team's own officers. Creator may edit until accepted. Expires after 72 hours. ELO call outs are limited to opponents within 400 ELO above or below the caller, for 1v1 and team battles. Due date is chosen from a dropdown: 3, 5 or 7 days after acceptance. |
-| F-C2 | Set when the call out is drafted. Official judges (3 judges each pick a winner) or popular community vote. ELO battles must use official judges. |
+| F-C2 | Set when the call out is drafted. Official judges (3 judges each pick a winner) or popular community vote. ELO battles must use official judges. Popular vote is not built yet, so it is not offered and the server refuses it at review, Send, edit and accept; a call out already sent with it stays proposed and can be changed to Official judges, declined or cancelled (Matt, Dec 22, 2026). |
 | F-C3 | YouTube links only, no hosting or uploads. Validate the URL format, then confirm the video exists and is viewable (see 03-state-flows, YouTube checks). Link, title and thumbnail are saved at submission. Lock at the due date, or earlier when the second video goes in: the second video locks both submissions, and neither player can replace or cancel after that. Before the lock a player can replace their video or cancel it (withdraw: the slot is empty again and they can submit again). The opponent's video (title, link and thumbnail) stays hidden, showing only "Submitted", until both are in or the due date passes. If YouTube cannot be reached the video is refused ("Couldn't check the video, try again."), never saved unchecked. Judge review videos use the same YouTube-only rule and the same checks. |
-| F-C4 | See Judging rules below. Every battle gets 3 judges. Judge reasons become public once all judging is complete. |
+| F-C4 | See Judging rules below. Every battle gets 3 judges. Who may watch the battle videos is in 04-permissions-matrix, section 2. Judge reasons become public once all judging is complete. |
 | F-C5 | ELO moves only when official judges decide an ELO battle. Popular vote never changes ELO. |
 | F-C6 | Counts as a loss on ELO battles. Ends the battle. Either player can forfeit their own side from the battle page, after a confirm page, at any point before the result is final (judging included). Not once the submission due date has passed with a video missing: the missed due date decides that battle (forfeit or void). No verified email needed. Judgments already submitted are kept but do not count, and stay private (Matt, Dec 18, 2026). |
 | F-C8 | See Battle log rules below. |
@@ -185,6 +185,7 @@ V1 battles that do not affect ELO (Just for fun) use official judges or popular 
 
 ### Videos
 - YouTube links only. Link, title and thumbnail are stored at submission.
+- Players must keep their video viewable until 7 days after the result (Matt, Dec 22, 2026). This is a rule for players: a video that goes down causes no automatic forfeit, and link rechecks stop at the result.
 - If a link goes dead or the video is made private, the record shows a gravestone. A better solution is deferred.
 
 ### Account deletion
