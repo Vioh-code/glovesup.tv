@@ -12,8 +12,8 @@
 - Leaderboards: Teams tab not drawn (same table as players).
 - Team battles: S-J2 and the battle outcome show one pairing. Build repeats it per pairing.
 
-## Content pages (S-P13, S-P15, S-P16): merge blockers
-Built Dec 22, 2026 on slice/content-pages: `/rules`, `/about`, the Terms and Privacy text, the footer links, and the nav without Battle log and Teams. No migration. The text is written for the launch state (Matt), so **do not merge until every item here is done**: a merge deploys it.
+## Content pages (S-P13, S-P15, S-P16): launch blockers
+Built Dec 22, 2026 on slice/content-pages: `/rules`, `/about`, the Terms and Privacy text, the footer links, and the nav without Battle log and Teams. No migration. The text is written for the launch state (Matt), so **every item here must be done before deploys are re-enabled**.
 
 Placeholders to fill in:
 - `[LLC name]`: `views/legal/terms.ejs`, `views/legal/privacy.ejs`.
@@ -30,6 +30,8 @@ Must be true before these go live:
 
 Also open:
 - Launch prep: review all content pages (Rules, About, Terms, Privacy) for placeholders and untrue statements before deploys are re-enabled.
+  - Untrue now: Privacy (`views/legal/privacy.ejs`) says the age confirmation is deleted with the account. It is kept (Matt, Dec 22, 2026). `test/pages.test.js` checks that sentence, so change both together.
+  - Untrue now: Rules (`views/rules.ejs`) and Privacy say "Judges drawn for the battle" can watch the videos. Only judges who accepted can, once both videos are in.
 - The contact details (iamvioh@gmail.com, Discord vioh) are temporary. They live in `views/partials/contact.ejs`.
 - Legal review of the Terms and Privacy text, above all minors, prizes and liability.
 
@@ -100,7 +102,7 @@ Migration `1802304000000_dob_last_login` drops `users.dob_encrypted` and adds `u
 ## Judge video access (F-C3, F-C4, F-C2): done, merged Dec 22, 2026 (PR #28, c435a28)
 Built: declined, recused, replaced and unanswered judges, revoked judges, and the panel of a forfeited battle no longer get the battle videos on S-J2 (`videosFor()` in `lib/judging.js`). No migration, no Linode steps.
 - Popular vote (F-C2) is no longer offered on S-B1, and the server refuses it at review, Send, edit and accept. The popular vote slice turns it back on: `JUDGING` in `lib/callouts.js`, the accept check in `routes/callouts.js`, the S-B1 option. A battle accepted with it earlier would get no result without a forfeit; production has none: checked Dec 22, 2026 (21:27 UTC), 0 battles of any kind. Closed.
-- **Before slice/content-pages merges**, its Rules page must match this slice: "Judges drawn for the battle" may not watch; only judges who accepted may, once both videos are in (Q1). The Privacy page says the same ("Judges drawn for the battle"). The 7-day rule must read the same in Rules, S-B5 and 01-feature-spec (Q6); expect a small merge conflict in the spec.
+- **Before deploys are re-enabled**, the Rules page must match this slice: "Judges drawn for the battle" may not watch; only judges who accepted may, once both videos are in (Q1). The Privacy page says the same ("Judges drawn for the battle"). The 7-day rule must read the same in Rules, S-B5 and 01-feature-spec (Q6).
 - A judge who opened a video before leaving the panel can keep its YouTube link. The app cannot take that back.
 
 ## Slice 2a (call outs): done, live Nov 24, 2026 (PR #7)
