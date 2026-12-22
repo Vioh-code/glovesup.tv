@@ -11,9 +11,20 @@ fonts/ images/       woff2 files and sample avatars
 Load order on every page: theme.css -> components.css -> screens.css
 
 ## Screens (pages/)
-From the wireframe PDF:   dashboard, create-callout, judge-panel, battle, score, profile, team-manage, staff-case
-Added to cover nav links: login, register, battle-log, leaderboards, teams, team-profile,
-                          callout-respond, submit-video, judging-queue, settings, staff-queue
-Not drawn: Moderation, Users, Audit log (staff), Account/Notifications (settings), Teams tab on Leaderboards.
+Home (S-P1) is index.html. The other drawn screens are in pages/:
+
+Public:  leaderboards, profile, team-profile, teams, battle-log, battle, register, verify-email,
+         login, forgot-password, locked-out, legal, error
+Member:  dashboard, settings, security, blocked-users, my-teams, delete-account, my-cases,
+         new-case, apply-judge
+Team:    create-team, team-manage, team-edit, team-settings
+Battle:  create-callout, callout-respond, my-battles, judge-panel, submit-video, forfeit
+Judge:   judging-queue, score
+Staff:   staff-queue, staff-case, staff-moderation, staff-users, staff-judge-apps, staff-roles,
+         staff-audit, staff-data-requests, staff-stuck
+
+battle covers S-P7 and S-B7. settings covers S-M2 and S-M3.
+Not drawn: Rules (S-P15) and About (S-P16), which use the legal layout, and the contents of the
+Teams tab on Leaderboards (same table as players).
 
 The grey "Screen ..." strip at the bottom of each page is a wireframe note (.screen-note). Delete before launch.
