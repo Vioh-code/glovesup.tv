@@ -49,7 +49,7 @@ erDiagram
 | email_verified_at | timestamp | Null until verified. Every account is a Member from registration; this gates call outs and voting | Delete |
 | password_hash | text | bcrypt, cost 12. Required unless status is deleted | Delete |
 | dob_encrypted | bytes | Encrypted, not hashed, so age checks still work: AES-256-GCM with key `DOB_ENC_KEY`, stored as version byte, IV, tag, ciphertext. The key is backed up outside the repo and the database dumps. Never displayed. Required unless status is deleted | Delete |
-| age_gate_passed | boolean | Computed at signup (13 or older on the day of signup). A refused signup writes no row | Keep |
+| age_gate_passed | boolean | Computed at signup (13 or older on the day of signup). A refused signup writes no row | Delete |
 | terms_accepted_at | timestamp | When the user ticked the Terms and Privacy box at signup. Required unless status is deleted | Delete |
 | mfa_secret, recovery_codes | bytes | Required for staff | Delete |
 | avatar_url, bio | text | Avatar is always public | Delete |
@@ -294,18 +294,19 @@ When a user deletes their account, every identifying field is removed and battle
 
 | Data | Action | Reason |
 |---|---|---|
-| Email, password hash, encrypted DOB, MFA secrets, sessions | Hard delete | Identifies the person |
+| Email, password hash, encrypted DOB, age confirmation, MFA secrets, sessions | Hard delete | Identifies the person |
 | Avatar, bio, social links, profile settings, blocks | Hard delete | Personal content |
 | Username and Glover name | Replace with Hung Up placeholder | History needs a name to show |
-| Battles, slots, judgments, scores | Keep | Battle history preservation |
-| Submissions (link, title, thumbnail) | Keep † | Part of the battle record. A dead link shows the gravestone |
+| Battles, slots, judgments (pick, typed reason), scores | Keep | Battle history preservation |
+| Judge review videos (link, id) | Remove (Matt, Dec 22, 2026) | Can identify the person |
+| Submissions (link, video id, title, thumbnail) | Remove these fields, keep the row (Matt, Dec 22, 2026) | Can identify the person. The row keeps the battle record whole |
 | ELO ledger | Keep | Ratings stay consistent. The account leaves leaderboards |
 | Team memberships | End the membership, keep the row | Team history stays readable |
 | Audit log | Keep, personal values redacted from before/after † | Oversight needs the trail |
 | Case records the user opened | Keep, personal text redacted † | Staff need the outcome |
-| Backups | Deletion is complete once the backup retention window passes † | Backups cannot be edited |
+| Backups | Deleted after 30 days (Matt, Dec 22, 2026). Deletion is complete then | Backups cannot be edited |
 
 Before anonymizing, the system checks:
 1. A team owner must first transfer the team or delete it. An owner cannot leave with other members still in the team.
-2. Battles still in progress are forfeited so opponents are not left waiting †.
+2. Battles still in progress are forfeited so opponents are not left waiting (Matt, Dec 22, 2026).
 3. An admin confirms the deletion in the data request case, and the confirmation is audit-logged (F-H4).

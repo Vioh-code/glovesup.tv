@@ -107,7 +107,7 @@ V1 battles that do not affect ELO (Just for fun) use official judges or popular 
 | F-F1 | See Leaderboard rules below. |
 | F-F2 | See User stats rules below. |
 | F-G1 | Case types are listed under Case system. |
-| F-G2 | Moderators and admins can lift bans and suspensions, and handle appeals and unblocks. |
+| F-G2 | Moderators and admins can lift bans and suspensions, and handle appeals and unblocks. Until the case system is built, appeals come in by email or Discord. The decision after review is final (Matt, Dec 22, 2026). |
 | F-G3 | One queue for every case type. |
 | F-G4 | Lifecycle: open, assigned, waiting on user, resolved, closed, reopen allowed. |
 | F-H1 | Only site admins can change another user's account. |
@@ -157,6 +157,7 @@ V1 battles that do not affect ELO (Just for fun) use official judges or popular 
 - Team battles change only team ELO, never individual ELO. One ELO score per team, same formula, zero-sum.
 - Each of the three pairings is judged individually. The team that wins at least two of three wins the battle.
 - A team can only call out teams within 400 ELO above or below its own.
+- The judges' majority is final. A result may be voided or corrected only for cheating, a judge's conflict of interest, a video that breaks the rules, or a technical error, reported within 7 days of the result; serious cheating can be reported at any time (Matt, Dec 22, 2026).
 - Result reversal after an appeal: needs approval from two different admins. The site owner counts as one of the two. An admin starts the request (that is approval 1); a second admin approves. No one else can reverse a result. Moderators can recommend a reversal in the case notes only.
 - A reversal recalculates ELO for that battle only, by adding ledger rows. Adjustments are logged. Later battles are not recalculated. How the reversal rows are computed is decided with F-H6 † (see OPEN_ITEMS).
 
@@ -185,10 +186,12 @@ V1 battles that do not affect ELO (Just for fun) use official judges or popular 
 
 ### Videos
 - YouTube links only. Link, title and thumbnail are stored at submission.
+- Players must keep their video viewable until 7 days after the result, so a report can be reviewed (Matt, Dec 22, 2026). This is a rule for players: a video that goes down causes no automatic forfeit, and link rechecks stop at the result.
 - If a link goes dead or the video is made private, the record shows a gravestone. A better solution is deferred.
 
 ### Account deletion
-- All identifying information is hard-deleted or anonymized. Battle records stay.
+- All identifying information is hard-deleted or anonymized. Battle records stay: results, ratings, judges' picks and written reasons, without the username.
+- The user's video links, titles and thumbnails are removed, and so are their judge review videos and their age confirmation. Open battles are forfeited. A request is completed within 30 days, and backups are deleted after 30 days (Matt, Dec 22, 2026).
 - The account becomes the Hung Up placeholder. Per-user data compilation (F-H4) answers access and deletion requests.
 
 ## 6. Rules added for thin features

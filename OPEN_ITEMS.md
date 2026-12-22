@@ -1,6 +1,6 @@
 # GlovesUP V1 open items
 
-All 46 screens are drawn in the wireframe package (index.html and pages/). The wireframes are the record of what is done. This list holds only what is still open. Screen IDs are S- (Screen Inventory), features are F-.
+46 of the 48 screens are drawn in the wireframe package (index.html and pages/); S-P15 Rules and S-P16 About are not, and use the S-P13 layout. The wireframes are the record of what is done. This list holds only what is still open. Screen IDs are S- (Screen Inventory), features are F-.
 
 ## Design gaps (not drawn yet)
 - Hung Up placeholder: needs artwork direction. Used for deleted accounts (profile history, battle logs).
@@ -11,6 +11,29 @@ All 46 screens are drawn in the wireframe package (index.html and pages/). The w
 - ELO badge: plain number only, no player or team mark.
 - Leaderboards: Teams tab not drawn (same table as players).
 - Team battles: S-J2 and the battle outcome show one pairing. Build repeats it per pairing.
+
+## Content pages (S-P13, S-P15, S-P16): merge blockers
+Built Dec 22, 2026 on slice/content-pages: `/rules`, `/about`, the Terms and Privacy text, the footer links, and the nav without Battle log and Teams. No migration. The text is written for the launch state (Matt), so **do not merge until every item here is done**: a merge deploys it.
+
+Placeholders to fill in:
+- `[LLC name]`: `views/legal/terms.ejs`, `views/legal/privacy.ejs`.
+- `[Email provider]`: `views/legal/privacy.ejs`.
+- `[date]` (Last updated, on Terms and Privacy): `views/legal.ejs`.
+
+Must be true before these go live:
+- Date of birth is checked, then discarded. Today it is stored encrypted and the CHECK `users_live_account_fields` requires it. Needs a signup change, a migration that erases the stored dates, and the F-A1 and data model docs updated (they still say stored).
+- Last login is recorded. Not built.
+- Email works: verification at signup, and a way to email everyone about major changes. No email code exists.
+- Accounts can be deleted within 30 days of a request. No tool exists; needs at least a tested manual procedure. The schema blocks parts of it today: `submissions.youtube_url`, `video_id` and `title_snapshot` are NOT NULL, a judgment with only a review video must keep it (CHECK `judgments_reason_required`), and `users.age_gate_passed` is NOT NULL. It also has to forfeit open battles, cancel open call outs, and take the user off judge panels.
+- Backups are deleted after 30 days. No schedule found; `~/backups` on the Linode is written by hand and nothing removes old dumps.
+- Admins can warn, void, suspend and ban, and answer appeals. No screens; needs at least a written manual procedure. A reversal also needs two admins (01-feature-spec, ELO), and its math is open (F-H6).
+- Done: Nginx access logs rotate daily, 14 kept (Matt checked on the Linode, Dec 22, 2026).
+
+Also open:
+- The contact details (iamvioh@gmail.com, Discord vioh) are temporary. They live in `views/partials/contact.ejs`.
+- S-B5 still says a video "must stay up until the battle is finalized" (`views/submit-video.ejs`). The rule is now 7 days after the result.
+- S-B1 still offers Popular vote, which is not built: the battle never gets a result unless someone forfeits. The Rules page leaves it out.
+- Legal review of the Terms and Privacy text, above all minors, prizes and liability.
 
 ## Blockers for public leaderboards
 - None open. Forfeit farming (ELO collusion) is closed by the ELO pair guard (see that section): R1, R2 and R3, decided Dec 21, 2026, merged the same day (PR #25). Leaderboards (F-F1, S-P2): see that section.
@@ -27,7 +50,6 @@ All 46 screens are drawn in the wireframe package (index.html and pages/). The w
 - Does joining a team also need a verified email? The S-P8 subtitle says "Verify your email to call out and join teams"; spec section 8 and the verification banner name call outs and voting only. Decide before the teams slice (from slice 1a).
 
 ## Content to supply
-- Terms and Privacy text (S-P13).
 - Email templates (verification, reset, call out events, judge requests, case updates).
 
 ## Deferred to later
@@ -51,7 +73,7 @@ All 46 screens are drawn in the wireframe package (index.html and pages/). The w
 ## Slice 1a (register and log in), Nov 17, 2026
 - Age gate uses the server's UTC calendar date as "the day of signup". In US evening hours UTC is already the next day, so someone turning 13 tomorrow (local) can pass a few hours early. Not in the docs; left as is.
 - After an under-13 refusal nothing stops the person from going back and entering a different date. Not in the docs; no retry block built.
-- Nav links to screens not built yet (Battle log, Teams) show the 404 page until their slices.
+- Nav links to screens not built yet (Battle log, Teams): removed on slice/content-pages, Dec 22, 2026. Add each back with its slice.
 - A form body over 10 kB is refused, but shows the generic "Something went wrong" page (500) instead of a 413 message.
 - After registering, the user goes to the log-in page with an "Account created" notice; there is no automatic login.
 - Banned, suspended and deleted accounts get the generic "Wrong email, username or password." message at login, so a banned user is not told why. How they learn about a ban and reach an appeal (F-G2) is undecided.
@@ -77,7 +99,7 @@ Built: S-B1, S-B2, S-B3, S-M1 call out parts; F-C1, F-C2 (1v1 only). Migration 1
 - Rules not enforced yet because their tables do not exist: blocked users cannot call out the blocker (blocks), call out emails (F-H7), audit log rows for call out actions (F-H3). Judges barred from ELO call outs is enforced from slice 2c-1.
 - Expiry: the worker expires call outs every minute (worker slice). Actions still refuse a call out past `expires_at`, and page loads still mark past-due call outs expired, so a page is never a minute behind. An expired call out sorts on Past by `expires_at`.
 - S-B2 "Your opponent" card shows the rating only. Battles, record and View profile wait for user stats (F-F2) and the profile slice. The wireframe's "Accepting draws three judges at random" hint is back from slice 2c-1 (Official judges only).
-- Header nav clipped at phone width (375 px, LEADERBOARDS cut off): fixed Dec 21, 2026 (fix/phone-layout). At 810 px and below the nav sits on its own row under the logo, and its links wrap when they do not fit. Every link fits on one line above that, for visitors, members and judges.
+- Header nav clipped at phone width (375 px, LEADERBOARDS cut off): fixed Dec 21, 2026 (fix/phone-layout, PR #27, merged at 04e20ee). At 810 px and below the nav sits on its own row under the logo, and its links wrap when they do not fit. Every link fits on one line above that, for visitors, members and judges.
 
 ## Slice 2b (submit videos): done, live Nov 25, 2026 (PR #9)
 Built: S-B5, S-B2 Battle status card, S-M1 "Submit your video"; F-C3 (1v1). Migration 1797120000000_submissions ran on the Linode Nov 25 after a backup (indexes and constraints checked). Open decisions from this slice moved to "Decisions still open". Known gaps left:
@@ -165,7 +187,7 @@ Built: `/players/:username` (public, read-only), `lib/profiles.js`, `routes/prof
 Prod check (Matt, Dec 18, 2026): `/players/glovera` gives 200 (empty state) and an unknown username gives 404 on the Linode. No real battle has been seen on a prod profile yet; check the first prod ELO battle against its profile page.
 Known gaps left:
 - Only the owner gets links from the battle history to battles; the public battle page (S-P7) adds them for everyone.
-- The visitor top-nav "Battle log" link still gives 404 until the public battle log (S-P6, F-C8) is built.
+- The visitor top-nav "Battle log" link is removed until the public battle log (S-P6, F-C8) is built.
 - The battle page (S-B2) has no View profile link: left out on purpose while the stake report (slice 2d section) is open.
 - If the stake display mismatch (slice 2d section) recurs, compare the reported stake with the stored delta shown in the profile battle history.
 - Not built: avatar, bio, social links, team, Call out (S-B1 cannot prefill an opponent), Block, Report, battles judged.

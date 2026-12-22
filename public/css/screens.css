@@ -129,3 +129,11 @@
 @media (min-width: 960px) { .two-col { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .two-col > * { min-width: 0; }
 .two-col > .card + .card { margin-top: 0; }
+
+/* ==== Content pages (S-P13, S-P15, S-P16): running text ==================== */
+.prose > * + * { margin-top: var(--space-4); }
+.prose h2 { font-size: var(--text-lg); margin-top: var(--space-7); }
+.prose h3 { font-size: var(--text-md); margin-top: var(--space-5); }
+.prose ul { list-style: disc; padding-left: var(--space-5); max-width: 65ch; }
+.prose li + li { margin-top: var(--space-2); }
+.prose .table td { vertical-align: top; }
